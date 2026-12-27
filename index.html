@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Phase 1 – Coastal Environment Introduction</title>
+  <title>Phase 2 – Theodolite Selection Tutorial</title>
   <link rel="stylesheet" href="styles.css" />
   <script type="importmap">
     {
@@ -18,22 +18,23 @@
   <div id="canvas-container"></div>
 
   <header class="hud-header">
-    <div class="phase-badge">PHASE 1</div>
-    <h1>Coastal Environment Introduction</h1>
+    <div class="phase-badge">PHASE 2</div>
+    <h1>Theodolite Selection Tutorial</h1>
     <p class="subtitle">
-      A sheltered coastal cove with rocky tidepools, sandy shores, and small chasms.
+      Click either theodolite in the 3D cove to select it, then use the instrument controls below.
     </p>
   </header>
 
   <aside class="objective-card" id="objective-card">
     <div class="card-header">
       <span class="dot"></span>
-      <h2>Survey Objective</h2>
+      <h2>Tutorial Steps</h2>
     </div>
-    <p>
-      Align the transit scopes of the two coastal <strong>theodolite instruments</strong>
-      to project straight <strong>laser viaducts</strong> across the chasms.
-    </p>
+    <ul class="tutorial-steps">
+      <li id="step-select" class="active">1. Click a 3D theodolite to select &amp; highlight it</li>
+      <li id="step-aim">2. Adjust Azimuth &amp; Elevation controls</li>
+      <li id="step-align">3. Align both scopes to lock the laser viaduct</li>
+    </ul>
     <div class="alignment-status" id="alignment-status">
       <span class="status-label">Viaduct Alignment:</span>
       <span class="status-value" id="alignment-value">Unaligned</span>

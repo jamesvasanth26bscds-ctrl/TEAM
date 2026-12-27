@@ -295,8 +295,21 @@ function createTheodolite(x, z, labelColor) {
   const laserBeam = new THREE.Mesh(beamGeo, beamMat);
   elevationPivot.add(laserBeam);
 
+  // Selection highlight ring around the tripod base
+  const ringGeo = new THREE.RingGeometry(0.95, 1.22, 36);
+  ringGeo.rotateX(-Math.PI / 2);
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: '#38bdf8',
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0.85
+  });
+  const selectionRing = new THREE.Mesh(ringGeo, ringMat);
+  selectionRing.position.y = 0.08;
+  group.add(selectionRing);
+
   scene.add(group);
-  return { group, azimuthPivot, elevationPivot, laserBeam, beamMat };
+  return { group, azimuthPivot, elevationPivot, laserBeam, beamMat, selectionRing, ringMat };
 }
 
 const theoA = createTheodolite(-14.5, 1.5, '#0ea5e9');
@@ -337,6 +350,12 @@ function checkAlignment() {
     alignmentValueEl.classList.add('aligned');
     theoA.beamMat.color.set('#34d399');
     theoB.beamMat.color.set('#34d399');
+    if (stepAlignEl) {
+      stepAimEl.classList.remove('active');
+      stepAimEl.classList.add('done');
+      stepAlignEl.classList.remove('active');
+      stepAlignEl.classList.add('done');
+    }
   } else {
     alignmentValueEl.textContent = `Offset (${totalErr.toFixed(1)}°)`;
     alignmentValueEl.classList.remove('aligned');
@@ -352,6 +371,27 @@ const azReadout = document.getElementById('azimuth-readout');
 const elReadout = document.getElementById('elevation-readout');
 const btnTheoA = document.getElementById('select-theoA');
 const btnTheoB = document.getElementById('select-theoB');
+const stepSelectEl = document.getElementById('step-select');
+const stepAimEl = document.getElementById('step-aim');
+const stepAlignEl = document.getElementById('step-align');
+
+function selectTheodolite(id, fromUserClick = false) {
+  state.active = id;
+  btnTheoA.classList.toggle('active', id === 'A');
+  btnTheoB.classList.toggle('active', id === 'B');
+
+  theoA.ringMat.color.set(id === 'A' ? '#38bdf8' : '#94a3b8');
+  theoA.ringMat.opacity = id === 'A' ? 0.9 : 0.25;
+  theoB.ringMat.color.set(id === 'B' ? '#38bdf8' : '#94a3b8');
+  theoB.ringMat.opacity = id === 'B' ? 0.9 : 0.25;
+
+  if (fromUserClick && stepSelectEl) {
+    stepSelectEl.classList.remove('active');
+    stepSelectEl.classList.add('done');
+    stepAimEl.classList.add('active');
+  }
+  syncSliders();
+}
 
 function syncSliders() {
   const current = state[state.active];
@@ -361,18 +401,39 @@ function syncSliders() {
   elReadout.textContent = `${current.elevation.toFixed(1)}°`;
 }
 
-btnTheoA.addEventListener('click', () => {
-  state.active = 'A';
-  btnTheoA.classList.add('active');
-  btnTheoB.classList.remove('active');
-  syncSliders();
+btnTheoA.addEventListener('click', () => selectTheodolite('A', true));
+btnTheoB.addEventListener('click', () => selectTheodolite('B', true));
+
+// 3D Raycasting for clicking & hovering theodolites
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let pointerDownPos = { x: 0, y: 0 };
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  pointerDownPos = { x: e.clientX, y: e.clientY };
 });
 
-btnTheoB.addEventListener('click', () => {
-  state.active = 'B';
-  btnTheoB.classList.add('active');
-  btnTheoA.classList.remove('active');
-  syncSliders();
+renderer.domElement.addEventListener('pointermove', (e) => {
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects([theoA.group, theoB.group], true);
+  renderer.domElement.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
+});
+
+renderer.domElement.addEventListener('pointerup', (e) => {
+  const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+  if (dist > 6) return; // Ignore orbit drags
+
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+
+  if (raycaster.intersectObject(theoA.group, true).length > 0) {
+    selectTheodolite('A', true);
+  } else if (raycaster.intersectObject(theoB.group, true).length > 0) {
+    selectTheodolite('B', true);
+  }
 });
 
 azSlider.addEventListener('input', (e) => {
@@ -418,7 +479,7 @@ document.querySelectorAll('[data-view]').forEach((btn) => {
 });
 
 // Initialize
-syncSliders();
+selectTheodolite('A', false);
 applyTheodoliteAngles();
 
 // Animation Loop
@@ -470,6 +531,11 @@ function animate() {
       camTransition = null;
     }
   }
+
+  // Pulse the active theodolite's selection ring
+  const pulse = 1 + Math.sin(t * 3.5) * 0.08;
+  theoA.selectionRing.scale.setScalar(state.active === 'A' ? pulse : 1);
+  theoB.selectionRing.scale.setScalar(state.active === 'B' ? pulse : 1);
 
   controls.update();
   renderer.render(scene, camera);
