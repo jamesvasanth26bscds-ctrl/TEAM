@@ -1,0 +1,484 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const container = document.getElementById('canvas-container');
+
+// Scene, Camera, Renderer
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#a8d8f0');
+scene.fog = new THREE.FogExp2('#b5dff4', 0.0085);
+
+const camera = new THREE.PerspectiveCamera(
+  50,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  400
+);
+camera.position.set(0, 18, 42);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+container.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.maxPolarAngle = Math.PI * 0.47;
+controls.minDistance = 6;
+controls.maxDistance = 85;
+controls.target.set(0, 2.5, 0);
+
+// Lighting: Peaceful coastal sunlight
+const hemiLight = new THREE.HemisphereLight('#dff4ff', '#d6c29f', 0.85);
+scene.add(hemiLight);
+
+const sunLight = new THREE.DirectionalLight('#fff5e0', 1.8);
+sunLight.position.set(32, 42, 24);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.camera.near = 5;
+sunLight.shadow.camera.far = 130;
+const d = 45;
+sunLight.shadow.camera.left = -d;
+sunLight.shadow.camera.right = d;
+sunLight.shadow.camera.top = d;
+sunLight.shadow.camera.bottom = -d;
+sunLight.shadow.bias = -0.0005;
+scene.add(sunLight);
+
+// 1. Blue Ocean Water with gentle animated waves
+const oceanGeo = new THREE.PlaneGeometry(240, 240, 96, 96);
+oceanGeo.rotateX(-Math.PI / 2);
+const oceanPos = oceanGeo.attributes.position;
+const oceanBaseY = new Float32Array(oceanPos.count);
+for (let i = 0; i < oceanPos.count; i++) {
+  oceanBaseY[i] = oceanPos.getY(i);
+}
+
+const oceanMat = new THREE.MeshStandardMaterial({
+  color: '#0e7490',
+  roughness: 0.18,
+  metalness: 0.35,
+  transparent: true,
+  opacity: 0.88,
+  flatShading: false
+});
+const ocean = new THREE.Mesh(oceanGeo, oceanMat);
+ocean.position.y = 0;
+ocean.receiveShadow = true;
+scene.add(ocean);
+
+// 2. Sheltered Sandy Shore & Coastal Cove Terrain
+function getTerrainHeight(x, z) {
+  // Sheltered cove: higher sandy/rocky banks on left, right, and back; open ocean in front (+z)
+  const coveCurve = Math.exp(-Math.pow(x / 22, 2)) * 10;
+  const backSlope = Math.max(0, (-z + 4 - coveCurve) * 0.22);
+
+  // Two rocky headlands separated by small chasms
+  const westHeadland = Math.exp(-Math.pow((x + 15) / 7.5, 2) - Math.pow((z - 2) / 9, 2)) * 5.2;
+  const eastHeadland = Math.exp(-Math.pow((x - 15) / 7.5, 2) - Math.pow((z - 2) / 9, 2)) * 5.2;
+
+  // Small chasms cutting through the headlands
+  const chasmWest = Math.exp(-Math.pow((x + 8.5) / 1.8, 2) - Math.pow((z - 1) / 8, 2)) * 3.4;
+  const chasmEast = Math.exp(-Math.pow((x - 8.5) / 1.8, 2) - Math.pow((z - 1) / 8, 2)) * 3.4;
+  const centerChannel = Math.exp(-Math.pow(x / 3.2, 2) - Math.pow((z - 2) / 12, 2)) * 2.2;
+
+  const gentleRipple =
+    Math.sin(x * 0.25) * Math.cos(z * 0.25) * 0.25 +
+    Math.sin(x * 0.6 + z * 0.4) * 0.1;
+
+  return -1.4 + backSlope + westHeadland + eastHeadland - chasmWest - chasmEast - centerChannel + gentleRipple;
+}
+
+const terrainGeo = new THREE.PlaneGeometry(110, 90, 140, 120);
+terrainGeo.rotateX(-Math.PI / 2);
+const posAttr = terrainGeo.attributes.position;
+const colors = [];
+
+const sandWet = new THREE.Color('#c2a378');
+const sandDry = new THREE.Color('#e6cfa8');
+const rockTint = new THREE.Color('#7c858e');
+
+for (let i = 0; i < posAttr.count; i++) {
+  const x = posAttr.getX(i);
+  const z = posAttr.getZ(i);
+  const y = getTerrainHeight(x, z);
+  posAttr.setY(i, y);
+
+  const c = new THREE.Color();
+  if (y < 0.35) {
+    c.copy(sandWet);
+  } else if (y < 2.2) {
+    c.lerpColors(sandWet, sandDry, (y - 0.35) / 1.85);
+  } else {
+    c.lerpColors(sandDry, rockTint, Math.min(1, (y - 2.2) / 2.8));
+  }
+  colors.push(c.r, c.g, c.b);
+}
+terrainGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+terrainGeo.computeVertexNormals();
+
+const terrainMat = new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.9,
+  metalness: 0.04
+});
+const terrain = new THREE.Mesh(terrainGeo, terrainMat);
+terrain.receiveShadow = true;
+terrain.castShadow = true;
+scene.add(terrain);
+
+// 3. Rocky Tidepools & Coastal Boulders
+const rockMat = new THREE.MeshStandardMaterial({
+  color: '#64748b',
+  roughness: 0.85,
+  metalness: 0.08,
+  flatShading: true
+});
+
+function addRock(x, z, scaleX, scaleY, scaleZ, rotY = 0) {
+  const geo = new THREE.DodecahedronGeometry(1, 1);
+  const mesh = new THREE.Mesh(geo, rockMat);
+  const y = getTerrainHeight(x, z);
+  mesh.position.set(x, y + scaleY * 0.35, z);
+  mesh.scale.set(scaleX, scaleY, scaleZ);
+  mesh.rotation.set(rotY * 0.3, rotY, rotY * 0.2);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+
+// Scatter coastal rocks around headlands, chasms, and tidepool shelves
+const rockClusters = [
+  [-11.5, 4.5, 1.4, 0.9, 1.2, 0.4],
+  [-10.2, 6.2, 1.1, 0.7, 1.0, 1.1],
+  [-12.8, 6.8, 1.6, 1.0, 1.3, 2.0],
+  [-6.2, 5.5, 1.3, 0.8, 1.1, 0.7],
+  [-5.0, 7.2, 0.9, 0.6, 0.9, 1.6],
+  [11.5, 4.5, 1.5, 0.9, 1.3, 0.9],
+  [10.0, 6.4, 1.0, 0.65, 1.1, 2.2],
+  [13.0, 6.5, 1.7, 1.1, 1.4, 0.3],
+  [6.4, 5.8, 1.2, 0.75, 1.0, 1.4],
+  [4.8, 7.4, 0.85, 0.55, 0.9, 0.5],
+  [-18.5, -2.0, 2.2, 1.5, 1.8, 0.8],
+  [18.5, -2.0, 2.3, 1.6, 1.9, 1.9],
+  [-2.5, -6.5, 1.5, 0.9, 1.2, 1.2],
+  [3.0, -7.0, 1.4, 0.85, 1.3, 2.5]
+];
+rockClusters.forEach((r) => addRock(...r));
+
+// Calm reflective tidepool discs nestled near the rocky shelves
+const tidepoolMat = new THREE.MeshStandardMaterial({
+  color: '#0284c7',
+  roughness: 0.08,
+  metalness: 0.55,
+  transparent: true,
+  opacity: 0.85
+});
+
+function addTidepool(x, z, radius) {
+  const poolGeo = new THREE.CircleGeometry(radius, 28);
+  poolGeo.rotateX(-Math.PI / 2);
+  const pool = new THREE.Mesh(poolGeo, tidepoolMat);
+  const y = Math.max(0.15, getTerrainHeight(x, z) + 0.06);
+  pool.position.set(x, y, z);
+  pool.receiveShadow = true;
+  scene.add(pool);
+}
+
+addTidepool(-11.2, 5.8, 1.5);
+addTidepool(-5.8, 6.5, 1.2);
+addTidepool(11.0, 5.8, 1.45);
+addTidepool(5.6, 6.6, 1.15);
+
+// 4. Two Theodolite Instruments on West & East Headlands
+function createTheodolite(x, z, labelColor) {
+  const group = new THREE.Group();
+  const groundY = getTerrainHeight(x, z);
+  group.position.set(x, groundY, z);
+
+  const metalMat = new THREE.MeshStandardMaterial({
+    color: '#334155',
+    roughness: 0.35,
+    metalness: 0.75
+  });
+  const brassMat = new THREE.MeshStandardMaterial({
+    color: '#d97706',
+    roughness: 0.28,
+    metalness: 0.82
+  });
+  const lensMat = new THREE.MeshStandardMaterial({
+    color: '#38bdf8',
+    emissive: labelColor,
+    emissiveIntensity: 0.65,
+    roughness: 0.1,
+    metalness: 0.9
+  });
+
+  // Tripod legs
+  const legGeo = new THREE.CylinderGeometry(0.05, 0.04, 1.9, 10);
+  for (let i = 0; i < 3; i++) {
+    const angle = (i * Math.PI * 2) / 3;
+    const leg = new THREE.Mesh(legGeo, metalMat);
+    leg.position.set(Math.cos(angle) * 0.42, 0.85, Math.sin(angle) * 0.42);
+    leg.rotation.z = Math.cos(angle) * 0.28;
+    leg.rotation.x = -Math.sin(angle) * 0.28;
+    leg.castShadow = true;
+    group.add(leg);
+  }
+
+  // Leveling base plate
+  const basePlate = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.32, 0.36, 0.14, 18),
+    brassMat
+  );
+  basePlate.position.y = 1.72;
+  basePlate.castShadow = true;
+  group.add(basePlate);
+
+  // Azimuth rotating yoke
+  const azimuthPivot = new THREE.Group();
+  azimuthPivot.position.y = 1.82;
+  group.add(azimuthPivot);
+
+  const yokeBase = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24, 0.26, 0.16, 16),
+    metalMat
+  );
+  azimuthPivot.add(yokeBase);
+
+  const pillarGeo = new THREE.BoxGeometry(0.1, 0.55, 0.14);
+  const leftPillar = new THREE.Mesh(pillarGeo, brassMat);
+  leftPillar.position.set(-0.2, 0.3, 0);
+  azimuthPivot.add(leftPillar);
+
+  const rightPillar = new THREE.Mesh(pillarGeo, brassMat);
+  rightPillar.position.set(0.2, 0.3, 0);
+  azimuthPivot.add(rightPillar);
+
+  // Elevation tilting transit scope
+  const elevationPivot = new THREE.Group();
+  elevationPivot.position.y = 0.5;
+  azimuthPivot.add(elevationPivot);
+
+  const scopeTube = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.11, 0.13, 0.95, 18),
+    metalMat
+  );
+  scopeTube.rotation.x = Math.PI / 2;
+  scopeTube.castShadow = true;
+  elevationPivot.add(scopeTube);
+
+  const objectiveLens = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.12, 0.12, 0.08, 18),
+    lensMat
+  );
+  objectiveLens.rotation.x = Math.PI / 2;
+  objectiveLens.position.z = 0.48;
+  elevationPivot.add(objectiveLens);
+
+  // Laser beam mesh extending forward (+z in local scope space)
+  const beamLength = 45;
+  const beamGeo = new THREE.CylinderGeometry(0.035, 0.035, beamLength, 12);
+  beamGeo.rotateX(Math.PI / 2);
+  beamGeo.translate(0, 0, beamLength / 2 + 0.5);
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: '#22d3ee',
+    transparent: true,
+    opacity: 0.78
+  });
+  const laserBeam = new THREE.Mesh(beamGeo, beamMat);
+  elevationPivot.add(laserBeam);
+
+  scene.add(group);
+  return { group, azimuthPivot, elevationPivot, laserBeam, beamMat };
+}
+
+const theoA = createTheodolite(-14.5, 1.5, '#0ea5e9');
+const theoB = createTheodolite(14.5, 1.5, '#06b6d4');
+
+// Initial unaligned angles so user can align them
+const state = {
+  active: 'A',
+  lasersOn: true,
+  autoAligning: false,
+  A: { azimuth: 68, elevation: 4 },
+  B: { azimuth: -112, elevation: -3 }
+};
+
+function applyTheodoliteAngles() {
+  theoA.azimuthPivot.rotation.y = THREE.MathUtils.degToRad(state.A.azimuth);
+  theoA.elevationPivot.rotation.x = THREE.MathUtils.degToRad(-state.A.elevation);
+
+  theoB.azimuthPivot.rotation.y = THREE.MathUtils.degToRad(state.B.azimuth);
+  theoB.elevationPivot.rotation.x = THREE.MathUtils.degToRad(-state.B.elevation);
+
+  theoA.laserBeam.visible = state.lasersOn;
+  theoB.laserBeam.visible = state.lasersOn;
+
+  checkAlignment();
+}
+
+// Check if Theodolite A and B scopes are aligned toward each other
+const alignmentValueEl = document.getElementById('alignment-value');
+function checkAlignment() {
+  // Ideal: A points +X (azimuth 90 deg), B points -X (azimuth -90 deg), elevation ~ 0
+  const errA = Math.abs(state.A.azimuth - 90) + Math.abs(state.A.elevation);
+  const errB = Math.abs(state.B.azimuth + 90) + Math.abs(state.B.elevation);
+  const totalErr = errA + errB;
+
+  if (state.lasersOn && totalErr < 3.0) {
+    alignmentValueEl.textContent = 'Viaduct Locked!';
+    alignmentValueEl.classList.add('aligned');
+    theoA.beamMat.color.set('#34d399');
+    theoB.beamMat.color.set('#34d399');
+  } else {
+    alignmentValueEl.textContent = `Offset (${totalErr.toFixed(1)}°)`;
+    alignmentValueEl.classList.remove('aligned');
+    theoA.beamMat.color.set('#22d3ee');
+    theoB.beamMat.color.set('#22d3ee');
+  }
+}
+
+// UI Bindings
+const azSlider = document.getElementById('azimuth-slider');
+const elSlider = document.getElementById('elevation-slider');
+const azReadout = document.getElementById('azimuth-readout');
+const elReadout = document.getElementById('elevation-readout');
+const btnTheoA = document.getElementById('select-theoA');
+const btnTheoB = document.getElementById('select-theoB');
+
+function syncSliders() {
+  const current = state[state.active];
+  azSlider.value = current.azimuth;
+  elSlider.value = current.elevation;
+  azReadout.textContent = `${current.azimuth.toFixed(1)}°`;
+  elReadout.textContent = `${current.elevation.toFixed(1)}°`;
+}
+
+btnTheoA.addEventListener('click', () => {
+  state.active = 'A';
+  btnTheoA.classList.add('active');
+  btnTheoB.classList.remove('active');
+  syncSliders();
+});
+
+btnTheoB.addEventListener('click', () => {
+  state.active = 'B';
+  btnTheoB.classList.add('active');
+  btnTheoA.classList.remove('active');
+  syncSliders();
+});
+
+azSlider.addEventListener('input', (e) => {
+  state.autoAligning = false;
+  state[state.active].azimuth = parseFloat(e.target.value);
+  syncSliders();
+  applyTheodoliteAngles();
+});
+
+elSlider.addEventListener('input', (e) => {
+  state.autoAligning = false;
+  state[state.active].elevation = parseFloat(e.target.value);
+  syncSliders();
+  applyTheodoliteAngles();
+});
+
+document.getElementById('toggle-lasers').addEventListener('click', () => {
+  state.lasersOn = !state.lasersOn;
+  applyTheodoliteAngles();
+});
+
+document.getElementById('auto-align').addEventListener('click', () => {
+  state.lasersOn = true;
+  state.autoAligning = true;
+});
+
+// Camera Viewpoint Presets
+const viewpoints = {
+  overview: { pos: new THREE.Vector3(0, 18, 42), target: new THREE.Vector3(0, 2.5, 0) },
+  theoA: { pos: new THREE.Vector3(-21, 7.5, 9), target: new THREE.Vector3(-12, 3.8, 1.5) },
+  theoB: { pos: new THREE.Vector3(21, 7.5, 9), target: new THREE.Vector3(12, 3.8, 1.5) },
+  chasms: { pos: new THREE.Vector3(0, 9.5, 19), target: new THREE.Vector3(0, 1.5, 2) }
+};
+
+let camTransition = null;
+document.querySelectorAll('[data-view]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-view]').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    const vp = viewpoints[btn.dataset.view];
+    camTransition = { pos: vp.pos.clone(), target: vp.target.clone() };
+  });
+});
+
+// Initialize
+syncSliders();
+applyTheodoliteAngles();
+
+// Animation Loop
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+
+  // Gentle ocean wave motion
+  for (let i = 0; i < oceanPos.count; i++) {
+    const x = oceanPos.getX(i);
+    const z = oceanPos.getZ(i);
+    const wave =
+      Math.sin(x * 0.14 + t * 1.1) * 0.16 +
+      Math.cos(z * 0.18 + t * 0.9) * 0.12;
+    oceanPos.setY(i, oceanBaseY[i] + wave);
+  }
+  oceanPos.needsUpdate = true;
+  oceanGeo.computeVertexNormals();
+
+  // Smooth auto-alignment animation
+  if (state.autoAligning) {
+    state.A.azimuth += (90 - state.A.azimuth) * 0.08;
+    state.A.elevation += (0 - state.A.elevation) * 0.08;
+    state.B.azimuth += (-90 - state.B.azimuth) * 0.08;
+    state.B.elevation += (0 - state.B.elevation) * 0.08;
+    syncSliders();
+    applyTheodoliteAngles();
+
+    if (
+      Math.abs(state.A.azimuth - 90) < 0.05 &&
+      Math.abs(state.B.azimuth + 90) < 0.05
+    ) {
+      state.A.azimuth = 90;
+      state.A.elevation = 0;
+      state.B.azimuth = -90;
+      state.B.elevation = 0;
+      state.autoAligning = false;
+      syncSliders();
+      applyTheodoliteAngles();
+    }
+  }
+
+  // Smooth camera preset transitions
+  if (camTransition) {
+    camera.position.lerp(camTransition.pos, 0.06);
+    controls.target.lerp(camTransition.target, 0.06);
+    if (camera.position.distanceTo(camTransition.pos) < 0.15) {
+      camTransition = null;
+    }
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+animate();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});

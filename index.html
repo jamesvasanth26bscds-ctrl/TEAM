@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phase 1 – Coastal Environment Introduction</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <header class="hud-header">
+    <div class="phase-badge">PHASE 1</div>
+    <h1>Coastal Environment Introduction</h1>
+    <p class="subtitle">
+      A sheltered coastal cove with rocky tidepools, sandy shores, and small chasms.
+    </p>
+  </header>
+
+  <aside class="objective-card" id="objective-card">
+    <div class="card-header">
+      <span class="dot"></span>
+      <h2>Survey Objective</h2>
+    </div>
+    <p>
+      Align the transit scopes of the two coastal <strong>theodolite instruments</strong>
+      to project straight <strong>laser viaducts</strong> across the chasms.
+    </p>
+    <div class="alignment-status" id="alignment-status">
+      <span class="status-label">Viaduct Alignment:</span>
+      <span class="status-value" id="alignment-value">Unaligned</span>
+    </div>
+  </aside>
+
+  <section class="controls-panel">
+    <div class="camera-presets">
+      <span class="panel-label">Viewpoints</span>
+      <div class="btn-group">
+        <button class="btn active" data-view="overview">Cove Overview</button>
+        <button class="btn" data-view="theoA">Theodolite A</button>
+        <button class="btn" data-view="theoB">Theodolite B</button>
+        <button class="btn" data-view="chasms">Chasms &amp; Tidepools</button>
+      </div>
+    </div>
+
+    <div class="theodolite-controls">
+      <div class="theo-selector">
+        <span class="panel-label">Active Instrument</span>
+        <div class="btn-group">
+          <button class="btn active" id="select-theoA">Theodolite A (West)</button>
+          <button class="btn" id="select-theoB">Theodolite B (East)</button>
+        </div>
+      </div>
+
+      <div class="sliders">
+        <label class="slider-row">
+          <span>Azimuth <strong id="azimuth-readout">0.0°</strong></span>
+          <input type="range" id="azimuth-slider" min="-180" max="180" step="0.5" value="0" />
+        </label>
+        <label class="slider-row">
+          <span>Elevation <strong id="elevation-readout">0.0°</strong></span>
+          <input type="range" id="elevation-slider" min="-25" max="25" step="0.5" value="0" />
+        </label>
+      </div>
+
+      <div class="action-row">
+        <button class="btn primary" id="toggle-lasers">Toggle Laser Viaducts</button>
+        <button class="btn" id="auto-align">Auto-Align Scopes</button>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
