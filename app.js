@@ -572,10 +572,19 @@ function checkAlignment() {
     t2.beamMat.color.set('#f59e0b');
     sightlineGuide.visible = false;
   } else if (isAligned) {
-    alignmentValueEl.textContent = 'Sightline Locked!';
+    alignmentValueEl.textContent = `Sightline ${id1} ↔ ${id2} Locked!`;
     alignmentValueEl.classList.add('aligned');
     t1.beamMat.color.set('#34d399');
     t2.beamMat.color.set('#34d399');
+
+    // Position and orient glowing sightline guide between the active sequential pair
+    const p1 = new THREE.Vector3(t1.group.position.x, t1.group.position.y + 2.32, t1.group.position.z);
+    const p2 = new THREE.Vector3(t2.group.position.x, t2.group.position.y + 2.32, t2.group.position.z);
+    const pairDist = p1.distanceTo(p2);
+    sightlineGuide.position.copy(p1).add(p2).multiplyScalar(0.5);
+    sightlineGuide.scale.set(pairDist / spanDist, 1, 1);
+    sightlineGuide.lookAt(p2);
+    sightlineGuide.rotateY(Math.PI / 2);
     sightlineGuide.visible = true;
   } else {
     alignmentValueEl.textContent = `Offset (${totalErr.toFixed(1)}°)`;
