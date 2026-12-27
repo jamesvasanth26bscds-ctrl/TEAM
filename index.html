@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Phase 4 – First Sightline Alignment</title>
+  <title>Phase 5 – First Laser Viaduct</title>
   <link rel="stylesheet" href="styles.css" />
   <script type="importmap">
     {
@@ -18,22 +18,22 @@
   <div id="canvas-container"></div>
 
   <header class="hud-header">
-    <div class="phase-badge">PHASE 4</div>
-    <h1>First Sightline Alignment</h1>
+    <div class="phase-badge">PHASE 5</div>
+    <h1>First Laser Viaduct</h1>
     <p class="subtitle">
-      Align both transit scopes directly toward each other to establish a glowing sightline guide across the cove.
+      Align both transit scopes, then click <strong>Build Viaduct</strong> to project a straight glowing laser bridge across the chasm.
     </p>
   </header>
 
   <aside class="objective-card" id="objective-card">
     <div class="card-header">
       <span class="dot"></span>
-      <h2>Sightline Objective</h2>
+      <h2>Viaduct Objective</h2>
     </div>
     <ul class="tutorial-steps">
       <li id="step-select" class="done">1. Select Theodolite A or B</li>
-      <li id="step-aim" class="done">2. Rotate scopes toward each other</li>
-      <li id="step-align" class="active">3. Lock the glowing sightline guide</li>
+      <li id="step-aim" class="done">2. Align both transit scopes</li>
+      <li id="step-align" class="active">3. Click Build Viaduct to span the chasm</li>
     </ul>
     <div class="alignment-status" id="alignment-status">
       <span class="status-label">Sightline Status:</span>
@@ -82,6 +82,7 @@
       <div class="action-row">
         <button class="btn primary" id="toggle-lasers">Toggle Laser Viaducts</button>
         <button class="btn" id="auto-align">Auto-Align Scopes</button>
+        <button class="btn build-btn" id="build-viaduct" disabled>Build Viaduct</button>
       </div>
     </div>
   </section>

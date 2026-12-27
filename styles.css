@@ -236,6 +236,18 @@ body {
   background: rgba(34, 211, 238, 0.36);
 }
 
+.btn.build-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn.build-btn:not(:disabled) {
+  background: rgba(52, 211, 153, 0.25);
+  border-color: var(--aligned);
+  color: #d1fae5;
+  box-shadow: 0 0 14px rgba(52, 211, 153, 0.4);
+}
+
 .theodolite-controls {
   display: flex;
   flex-wrap: wrap;

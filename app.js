@@ -355,6 +355,30 @@ sightlineGuide.position.set(0, midY, 1.5);
 sightlineGuide.visible = false;
 scene.add(sightlineGuide);
 
+// Phase 5: Straight glowing laser bridge across the chasm
+const laserBridgeGroup = new THREE.Group();
+const bridgeDeckGeo = new THREE.BoxGeometry(spanDist, 0.14, 1.8);
+const bridgeDeckMat = new THREE.MeshBasicMaterial({
+  color: '#34d399',
+  transparent: true,
+  opacity: 0.45
+});
+const bridgeDeck = new THREE.Mesh(bridgeDeckGeo, bridgeDeckMat);
+laserBridgeGroup.add(bridgeDeck);
+
+const railGeo = new THREE.CylinderGeometry(0.05, 0.05, spanDist, 12);
+railGeo.rotateZ(Math.PI / 2);
+const railMat = new THREE.MeshBasicMaterial({ color: '#6ee7b7' });
+const leftRail = new THREE.Mesh(railGeo, railMat);
+leftRail.position.set(0, 0.14, 0.9);
+const rightRail = new THREE.Mesh(railGeo, railMat);
+rightRail.position.set(0, 0.14, -0.9);
+laserBridgeGroup.add(leftRail, rightRail);
+
+laserBridgeGroup.position.set(0, midY - 0.12, 1.5);
+laserBridgeGroup.visible = false;
+scene.add(laserBridgeGroup);
+
 // Initial unaligned angles so user can align them
 const state = {
   active: 'A',
@@ -380,24 +404,24 @@ function applyTheodoliteAngles() {
 
 // Check if Theodolite A and B scopes are aligned toward each other
 const alignmentValueEl = document.getElementById('alignment-value');
+const btnBuildViaduct = document.getElementById('build-viaduct');
 function checkAlignment() {
   // Ideal: A points +X (azimuth 90 deg), B points -X (azimuth -90 deg), elevation ~ 0
   const errA = Math.abs(state.A.azimuth - 90) + Math.abs(state.A.elevation);
   const errB = Math.abs(state.B.azimuth + 90) + Math.abs(state.B.elevation);
   const totalErr = errA + errB;
+  const isAligned = state.lasersOn && totalErr < 3.0;
 
-  if (state.lasersOn && totalErr < 3.0) {
-    alignmentValueEl.textContent = 'Sightline Locked!';
+  if (btnBuildViaduct) {
+    btnBuildViaduct.disabled = !isAligned || laserBridgeGroup.visible;
+  }
+
+  if (isAligned) {
+    alignmentValueEl.textContent = laserBridgeGroup.visible ? 'Viaduct Built!' : 'Sightline Locked!';
     alignmentValueEl.classList.add('aligned');
     theoA.beamMat.color.set('#34d399');
     theoB.beamMat.color.set('#34d399');
     sightlineGuide.visible = true;
-    if (stepAlignEl) {
-      stepAimEl.classList.remove('active');
-      stepAimEl.classList.add('done');
-      stepAlignEl.classList.remove('active');
-      stepAlignEl.classList.add('done');
-    }
   } else {
     alignmentValueEl.textContent = `Offset (${totalErr.toFixed(1)}°)`;
     alignmentValueEl.classList.remove('aligned');
@@ -501,6 +525,16 @@ document.getElementById('toggle-lasers').addEventListener('click', () => {
 document.getElementById('auto-align').addEventListener('click', () => {
   state.lasersOn = true;
   state.autoAligning = true;
+});
+
+btnBuildViaduct.addEventListener('click', () => {
+  laserBridgeGroup.visible = true;
+  btnBuildViaduct.textContent = 'Viaduct Built';
+  if (stepAlignEl) {
+    stepAlignEl.classList.remove('active');
+    stepAlignEl.classList.add('done');
+  }
+  checkAlignment();
 });
 
 // Phase 3: Left / Right Scope Rotation (Buttons + Keyboard Arrows)
