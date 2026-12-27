@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Phase 2 – Theodolite Selection Tutorial</title>
+  <title>Phase 3 – Transit Scope Rotation</title>
   <link rel="stylesheet" href="styles.css" />
   <script type="importmap">
     {
@@ -18,21 +18,21 @@
   <div id="canvas-container"></div>
 
   <header class="hud-header">
-    <div class="phase-badge">PHASE 2</div>
-    <h1>Theodolite Selection Tutorial</h1>
+    <div class="phase-badge">PHASE 3</div>
+    <h1>Transit Scope Rotation</h1>
     <p class="subtitle">
-      Click either theodolite in the 3D cove to select it, then use the instrument controls below.
+      Rotate the active transit scope left or right using the <strong>&larr; / &rarr;</strong> arrow keys or the rotation buttons.
     </p>
   </header>
 
   <aside class="objective-card" id="objective-card">
     <div class="card-header">
       <span class="dot"></span>
-      <h2>Tutorial Steps</h2>
+      <h2>Rotation Guide</h2>
     </div>
     <ul class="tutorial-steps">
-      <li id="step-select" class="active">1. Click a 3D theodolite to select &amp; highlight it</li>
-      <li id="step-aim">2. Adjust Azimuth &amp; Elevation controls</li>
+      <li id="step-select" class="done">1. Select Theodolite A or B</li>
+      <li id="step-aim" class="active">2. Rotate scope Left (&larr;) or Right (&rarr;)</li>
       <li id="step-align">3. Align both scopes to lock the laser viaduct</li>
     </ul>
     <div class="alignment-status" id="alignment-status">
@@ -62,6 +62,13 @@
       </div>
 
       <div class="sliders">
+        <div class="rotation-buttons">
+          <span class="panel-label">Rotate Scope (&larr; / &rarr;)</span>
+          <div class="btn-group">
+            <button class="btn" id="rotate-left" title="Rotate Left (ArrowLeft)">&larr; Left</button>
+            <button class="btn" id="rotate-right" title="Rotate Right (ArrowRight)">Right &rarr;</button>
+          </div>
+        </div>
         <label class="slider-row">
           <span>Azimuth <strong id="azimuth-readout">0.0°</strong></span>
           <input type="range" id="azimuth-slider" min="-180" max="180" step="0.5" value="0" />

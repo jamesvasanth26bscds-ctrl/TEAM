@@ -246,6 +246,19 @@ body {
 .sliders {
   display: flex;
   gap: 14px;
+  align-items: flex-end;
+}
+
+.rotation-buttons {
+  display: flex;
+  flex-direction: column;
+}
+
+.btn.pressing {
+  background: var(--accent);
+  color: #082f49;
+  border-color: var(--accent);
+  box-shadow: 0 0 12px var(--accent-glow);
 }
 
 .slider-row {

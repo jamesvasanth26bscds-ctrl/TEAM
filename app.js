@@ -308,8 +308,33 @@ function createTheodolite(x, z, labelColor) {
   selectionRing.position.y = 0.08;
   group.add(selectionRing);
 
+  // 3D directional indicators (left/right rotation chevrons around yoke)
+  const coneGeo = new THREE.ConeGeometry(0.11, 0.28, 8);
+  const leftArrowMat = new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.2 });
+  const rightArrowMat = new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.2 });
+
+  const leftArrow = new THREE.Mesh(coneGeo, leftArrowMat);
+  leftArrow.position.set(-0.55, 0.25, 0.2);
+  leftArrow.rotation.z = Math.PI / 2;
+  azimuthPivot.add(leftArrow);
+
+  const rightArrow = new THREE.Mesh(coneGeo, rightArrowMat);
+  rightArrow.position.set(0.55, 0.25, 0.2);
+  rightArrow.rotation.z = -Math.PI / 2;
+  azimuthPivot.add(rightArrow);
+
   scene.add(group);
-  return { group, azimuthPivot, elevationPivot, laserBeam, beamMat, selectionRing, ringMat };
+  return {
+    group,
+    azimuthPivot,
+    elevationPivot,
+    laserBeam,
+    beamMat,
+    selectionRing,
+    ringMat,
+    leftArrowMat,
+    rightArrowMat
+  };
 }
 
 const theoA = createTheodolite(-14.5, 1.5, '#0ea5e9');
@@ -320,6 +345,7 @@ const state = {
   active: 'A',
   lasersOn: true,
   autoAligning: false,
+  rotateDir: 0, // -1 left, 1 right, 0 idle
   A: { azimuth: 68, elevation: 4 },
   B: { azimuth: -112, elevation: -3 }
 };
@@ -460,6 +486,37 @@ document.getElementById('auto-align').addEventListener('click', () => {
   state.autoAligning = true;
 });
 
+// Phase 3: Left / Right Scope Rotation (Buttons + Keyboard Arrows)
+const btnRotateLeft = document.getElementById('rotate-left');
+const btnRotateRight = document.getElementById('rotate-right');
+
+function setRotateDir(dir) {
+  state.rotateDir = dir;
+  if (dir !== 0) state.autoAligning = false;
+  btnRotateLeft.classList.toggle('pressing', dir === -1);
+  btnRotateRight.classList.toggle('pressing', dir === 1);
+}
+
+btnRotateLeft.addEventListener('pointerdown', () => setRotateDir(-1));
+btnRotateRight.addEventListener('pointerdown', () => setRotateDir(1));
+window.addEventListener('pointerup', () => setRotateDir(0));
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft') {
+    e.preventDefault();
+    setRotateDir(-1);
+  } else if (e.key === 'ArrowRight') {
+    e.preventDefault();
+    setRotateDir(1);
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    setRotateDir(0);
+  }
+});
+
 // Camera Viewpoint Presets
 const viewpoints = {
   overview: { pos: new THREE.Vector3(0, 18, 42), target: new THREE.Vector3(0, 2.5, 0) },
@@ -530,6 +587,29 @@ function animate() {
     if (camera.position.distanceTo(camTransition.pos) < 0.15) {
       camTransition = null;
     }
+  }
+
+  // Phase 3: Continuous left/right rotation & 3D directional indicator highlight
+  const activeTheo = state.active === 'A' ? theoA : theoB;
+  const inactiveTheo = state.active === 'A' ? theoB : theoA;
+  inactiveTheo.leftArrowMat.opacity = 0.12;
+  inactiveTheo.rightArrowMat.opacity = 0.12;
+
+  if (state.rotateDir !== 0) {
+    // Left (-1) increases azimuth (CCW), Right (+1) decreases azimuth (CW)
+    const nextAz = THREE.MathUtils.clamp(
+      state[state.active].azimuth - state.rotateDir * 0.9,
+      -180,
+      180
+    );
+    state[state.active].azimuth = nextAz;
+    syncSliders();
+    applyTheodoliteAngles();
+    activeTheo.leftArrowMat.opacity = state.rotateDir === -1 ? 0.95 : 0.2;
+    activeTheo.rightArrowMat.opacity = state.rotateDir === 1 ? 0.95 : 0.2;
+  } else {
+    activeTheo.leftArrowMat.opacity = 0.35;
+    activeTheo.rightArrowMat.opacity = 0.35;
   }
 
   // Pulse the active theodolite's selection ring
