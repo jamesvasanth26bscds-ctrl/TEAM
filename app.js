@@ -379,6 +379,33 @@ laserBridgeGroup.position.set(0, midY - 0.12, 1.5);
 laserBridgeGroup.visible = false;
 scene.add(laserBridgeGroup);
 
+// Phase 8: Slow-moving receding moon-tide eddy in the tidepool
+const eddyGroup = new THREE.Group();
+const eddyOuterGeo = new THREE.RingGeometry(1.4, 2.2, 32);
+eddyOuterGeo.rotateX(-Math.PI / 2);
+const eddyOuterMat = new THREE.MeshBasicMaterial({
+  color: '#7dd3fc',
+  side: THREE.DoubleSide,
+  transparent: true,
+  opacity: 0.65
+});
+const eddyOuter = new THREE.Mesh(eddyOuterGeo, eddyOuterMat);
+eddyGroup.add(eddyOuter);
+
+const eddyVortexGeo = new THREE.CylinderGeometry(1.1, 1.7, 3.6, 20, 1, true);
+const eddyVortexMat = new THREE.MeshBasicMaterial({
+  color: '#38bdf8',
+  side: THREE.DoubleSide,
+  transparent: true,
+  opacity: 0.32
+});
+const eddyVortex = new THREE.Mesh(eddyVortexGeo, eddyVortexMat);
+eddyVortex.position.y = 1.8;
+eddyGroup.add(eddyVortex);
+
+eddyGroup.position.set(0, 0.25, 1.5);
+scene.add(eddyGroup);
+
 // Initial unaligned angles so user can align them
 const state = {
   active: 'A',
@@ -432,19 +459,43 @@ function angleDiff(a, b) {
   return Math.abs(d);
 }
 
+function isEddyBlockingRoute() {
+  const posA = new THREE.Vector2(theoA.group.position.x, theoA.group.position.z);
+  const posB = new THREE.Vector2(theoB.group.position.x, theoB.group.position.z);
+  const eddyPos = new THREE.Vector2(eddyGroup.position.x, eddyGroup.position.z);
+
+  const ab = new THREE.Vector2().subVectors(posB, posA);
+  const lenSq = ab.lengthSq();
+  if (lenSq === 0) return false;
+  const tProj = THREE.MathUtils.clamp(
+    new THREE.Vector2().subVectors(eddyPos, posA).dot(ab) / lenSq,
+    0,
+    1
+  );
+  const closest = posA.clone().add(ab.multiplyScalar(tProj));
+  return closest.distanceTo(eddyPos) < 2.2;
+}
+
 function checkAlignment() {
   if (state.connections >= 2) return;
   const { azA, elA, azB, elB } = getTargetAngles();
   const errA = angleDiff(state.A.azimuth, azA) + Math.abs(state.A.elevation - elA);
   const errB = angleDiff(state.B.azimuth, azB) + Math.abs(state.B.elevation - elB);
   const totalErr = errA + errB;
-  const isAligned = state.lasersOn && totalErr < 3.5;
+  const blockedByEddy = isEddyBlockingRoute();
+  const isAligned = state.lasersOn && totalErr < 3.5 && !blockedByEddy;
 
   if (btnBuildViaduct) {
     btnBuildViaduct.disabled = !isAligned;
   }
 
-  if (isAligned) {
+  if (blockedByEddy && state.lasersOn) {
+    alignmentValueEl.textContent = 'Blocked by Eddy!';
+    alignmentValueEl.classList.remove('aligned');
+    theoA.beamMat.color.set('#f59e0b');
+    theoB.beamMat.color.set('#f59e0b');
+    sightlineGuide.visible = false;
+  } else if (isAligned) {
     alignmentValueEl.textContent = 'Sightline Locked!';
     alignmentValueEl.classList.add('aligned');
     theoA.beamMat.color.set('#34d399');
@@ -696,6 +747,12 @@ function animate() {
       alignmentValueEl.classList.remove('aligned');
     }
   }
+
+  // Phase 8: Slow-moving receding moon-tide eddy drift & rotation
+  eddyGroup.rotation.y = t * 1.4;
+  eddyGroup.position.z = 1.5 + Math.sin(t * 0.45) * 5.2;
+  eddyGroup.position.x = Math.cos(t * 0.3) * 1.8;
+  checkAlignment();
 
   // Gentle ocean wave motion
   for (let i = 0; i < oceanPos.count; i++) {
