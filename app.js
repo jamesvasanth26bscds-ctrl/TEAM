@@ -481,6 +481,8 @@ const scoreValueEl = document.getElementById('score-value');
 const comboValueEl = document.getElementById('combo-value');
 const timerValueEl = document.getElementById('timer-value');
 const bonusToastEl = document.getElementById('bonus-toast');
+const tideValueEl = document.getElementById('tide-value');
+const tideWarningEl = document.getElementById('tide-warning');
 
 function playCleanPassSound() {
   try {
@@ -882,7 +884,10 @@ function animate() {
     }
   }
 
-  // Phase 16: Two crosscurrent tidepool eddies travelling in different directions
+  // Phase 16 & 19: Two crosscurrent tidepool eddies + Moon-Tide Warning System
+  const prevZ1 = eddyGroup.position.z;
+  const prevX2 = eddyGroup2.position.x;
+
   eddyGroup.rotation.y = t * 1.4;
   eddyGroup.position.z = 1.0 + Math.sin(t * 0.5) * 6.5;
   eddyGroup.position.x = Math.cos(t * 0.25) * 2.2;
@@ -890,6 +895,16 @@ function animate() {
   eddyGroup2.rotation.y = -t * 1.5;
   eddyGroup2.position.x = Math.sin(t * 0.42) * 10.5;
   eddyGroup2.position.z = -3.0 + Math.cos(t * 0.3) * 2.8;
+
+  if (tideValueEl && tideWarningEl) {
+    const dir1 = eddyGroup.position.z - prevZ1 >= 0 ? 'S ↓' : 'N ↑';
+    const dir2 = eddyGroup2.position.x - prevX2 >= 0 ? 'E →' : 'W ←';
+    const blocked = isEddyBlockingRoute();
+    tideWarningEl.classList.toggle('alert', blocked);
+    tideValueEl.textContent = blocked
+      ? `BLOCKAGE! E1:${dir1} E2:${dir2}`
+      : `E1:${dir1} | E2:${dir2}`;
+  }
   checkAlignment();
 
   // Gentle ocean wave motion

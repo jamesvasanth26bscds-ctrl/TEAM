@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Phase 18 – Level 3 Final Test</title>
+  <title>Phase 19 – Moon-Tide Warning System</title>
   <link rel="stylesheet" href="styles.css" />
   <script type="importmap">
     {
@@ -18,10 +18,10 @@
   <div id="canvas-container"></div>
 
   <header class="hud-header">
-    <div class="phase-badge">PHASE 18</div>
-    <h1>Level 3 Final Test</h1>
+    <div class="phase-badge">PHASE 19</div>
+    <h1>Moon-Tide Warning System</h1>
     <p class="subtitle">
-      Connect all three theodolite nodes into a complete <strong>viaduct network</strong> (A &harr; B &harr; C &harr; A) while avoiding moving eddies and managing the countdown timer!
+      Monitor the <strong>Moon-Tide Indicator</strong> to track incoming eddy directions and prepare alternative routes before blockages occur!
     </p>
   </header>
 
@@ -46,6 +46,10 @@
     <div class="alignment-status" id="alignment-status">
       <span class="status-label">Sightline Status:</span>
       <span class="status-value" id="alignment-value">Unaligned</span>
+    </div>
+    <div class="tide-warning" id="tide-warning">
+      <span class="status-label">Moon-Tide:</span>
+      <span class="status-value" id="tide-value">Tracking Eddies...</span>
     </div>
   </aside>
 
