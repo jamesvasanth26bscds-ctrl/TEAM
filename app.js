@@ -168,7 +168,8 @@ const rockClusters = [
   [-18.5, -2.0, 2.2, 1.5, 1.8, 0.8],
   [18.5, -2.0, 2.3, 1.6, 1.9, 1.9],
   [-2.5, -6.5, 1.5, 0.9, 1.2, 1.2],
-  [3.0, -7.0, 1.4, 0.85, 1.3, 2.5]
+  [3.0, -7.0, 1.4, 0.85, 1.3, 2.5],
+  [0.0, -4.2, 1.8, 1.4, 1.6, 0.9]
 ];
 rockClusters.forEach((r) => addRock(...r));
 
@@ -559,7 +560,7 @@ function checkAlignment() {
   const err2 = angleDiff(state[id2].azimuth, az2) + Math.abs(state[id2].elevation - el2);
   const totalErr = err1 + err2;
   const blockedByEddy = isEddyBlockingRoute();
-  const isAligned = state.lasersOn && totalErr < 3.5 && !blockedByEddy;
+  const isAligned = state.lasersOn && totalErr < 1.8 && !blockedByEddy;
 
   if (btnBuildViaduct) {
     btnBuildViaduct.disabled = !isAligned;
