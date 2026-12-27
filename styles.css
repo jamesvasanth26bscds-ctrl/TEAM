@@ -159,6 +159,14 @@ body {
   color: var(--text-main);
 }
 
+#timer-value.warning {
+  color: #fbbf24;
+}
+
+#timer-value.danger {
+  color: #f87171;
+}
+
 .alignment-status {
   display: flex;
   justify-content: space-between;

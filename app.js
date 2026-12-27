@@ -387,6 +387,8 @@ const state = {
   usedAutoAlign: false,
   connections: 0,
   score: 0,
+  timeRemaining: 60.0,
+  timerActive: true,
   rotateDir: 0, // -1 left, 1 right, 0 idle
   A: { azimuth: 68, elevation: 4 },
   B: { azimuth: -112, elevation: -3 }
@@ -410,6 +412,7 @@ const alignmentValueEl = document.getElementById('alignment-value');
 const btnBuildViaduct = document.getElementById('build-viaduct');
 const connectionsCountEl = document.getElementById('connections-count');
 const scoreValueEl = document.getElementById('score-value');
+const timerValueEl = document.getElementById('timer-value');
 
 function getTargetAngles() {
   const posA = new THREE.Vector3(theoA.group.position.x, theoA.group.position.y + 2.32, theoA.group.position.z);
@@ -587,6 +590,9 @@ btnBuildViaduct.addEventListener('click', () => {
   state.connections += 1;
   const cleanBonus = state.usedAutoAlign ? 0 : 100;
   state.score += 150 + cleanBonus;
+  if (!state.usedAutoAlign) {
+    state.timeRemaining += 15.0;
+  }
   connectionsCountEl.textContent = `${state.connections} / 2`;
   scoreValueEl.textContent = `${state.score}`;
 
@@ -604,12 +610,13 @@ btnBuildViaduct.addEventListener('click', () => {
     syncSliders();
     applyTheodoliteAngles();
   } else if (state.connections === 2) {
+    state.timerActive = false;
     stepAimEl.classList.remove('active');
     stepAimEl.classList.add('done');
     stepAlignEl.classList.add('done');
     btnBuildViaduct.disabled = true;
     btnBuildViaduct.textContent = 'Level 1 Complete!';
-    alignmentValueEl.textContent = cleanBonus > 0 ? 'Level 1 Complete! (+Clean Bonus)' : 'Level 1 Complete!';
+    alignmentValueEl.textContent = cleanBonus > 0 ? 'Level 1 Complete! (+15s & Bonus)' : 'Level 1 Complete!';
     alignmentValueEl.classList.add('aligned');
   }
 });
@@ -669,9 +676,26 @@ applyTheodoliteAngles();
 
 // Animation Loop
 const clock = new THREE.Clock();
+let elapsed = 0;
 function animate() {
   requestAnimationFrame(animate);
-  const t = clock.getElapsedTime();
+  const dt = clock.getDelta();
+  elapsed += dt;
+  const t = elapsed;
+
+  // Phase 7: Countdown timer
+  if (state.timerActive && timerValueEl) {
+    state.timeRemaining = Math.max(0, state.timeRemaining - dt);
+    timerValueEl.textContent = `${state.timeRemaining.toFixed(1)}s`;
+    timerValueEl.classList.toggle('warning', state.timeRemaining <= 15 && state.timeRemaining > 5);
+    timerValueEl.classList.toggle('danger', state.timeRemaining <= 5);
+    if (state.timeRemaining <= 0) {
+      state.timerActive = false;
+      btnBuildViaduct.disabled = true;
+      alignmentValueEl.textContent = "Time's Up!";
+      alignmentValueEl.classList.remove('aligned');
+    }
+  }
 
   // Gentle ocean wave motion
   for (let i = 0; i < oceanPos.count; i++) {

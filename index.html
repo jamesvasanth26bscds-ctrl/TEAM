@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Phase 6 – Level 1 Final Test</title>
+  <title>Phase 7 – Countdown Timer Introduction</title>
   <link rel="stylesheet" href="styles.css" />
   <script type="importmap">
     {
@@ -18,24 +18,25 @@
   <div id="canvas-container"></div>
 
   <header class="hud-header">
-    <div class="phase-badge">PHASE 6</div>
-    <h1>Level 1 Final Test</h1>
+    <div class="phase-badge">PHASE 7</div>
+    <h1>Countdown Timer Introduction</h1>
     <p class="subtitle">
-      Complete <strong>2 laser viaduct connections</strong> using the two-node setup. Align manually for a Clean Pass Bonus!
+      Operate the theodolite instruments before time runs out. Every successful <strong>clean pass</strong> extends your remaining time by <strong>+15s</strong>!
     </p>
   </header>
 
   <aside class="objective-card" id="objective-card">
     <div class="card-header">
       <span class="dot"></span>
-      <h2>Final Test Progress</h2>
+      <h2>Timed Survey</h2>
     </div>
     <ul class="tutorial-steps">
       <li id="step-select" class="active">1. Complete Viaduct Connection #1</li>
       <li id="step-aim">2. Complete Viaduct Connection #2</li>
-      <li id="step-align">3. Finish Level 1</li>
+      <li id="step-align">3. Clean pass extends time (+15s)</li>
     </ul>
     <div class="score-row">
+      <span>Time: <strong id="timer-value">60.0s</strong></span>
       <span>Connections: <strong id="connections-count">0 / 2</strong></span>
       <span>Score: <strong id="score-value">0</strong></span>
     </div>
