@@ -440,6 +440,39 @@ const btnBuildViaduct = document.getElementById('build-viaduct');
 const connectionsCountEl = document.getElementById('connections-count');
 const scoreValueEl = document.getElementById('score-value');
 const timerValueEl = document.getElementById('timer-value');
+const bonusToastEl = document.getElementById('bonus-toast');
+
+function playCleanPassSound() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const start = ctx.currentTime + idx * 0.07;
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.exponentialRampToValueAtTime(0.14, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.36);
+    });
+  } catch (_) {
+    // Ignore audio context restrictions
+  }
+}
+
+function showBonusToast(text) {
+  if (!bonusToastEl) return;
+  bonusToastEl.textContent = text;
+  bonusToastEl.classList.remove('show');
+  void bonusToastEl.offsetWidth; // Force reflow to replay animation
+  bonusToastEl.classList.add('show');
+}
 
 function getTargetAngles() {
   const posA = new THREE.Vector3(theoA.group.position.x, theoA.group.position.y + 2.32, theoA.group.position.z);
@@ -675,6 +708,8 @@ btnBuildViaduct.addEventListener('click', () => {
   state.score += 150 + cleanBonus;
   if (!state.usedAutoAlign) {
     state.timeRemaining += 15.0;
+    showBonusToast('+15s CLEAN PASS!');
+    playCleanPassSound();
   }
   connectionsCountEl.textContent = `${state.connections} / 2`;
   scoreValueEl.textContent = `${state.score}`;
