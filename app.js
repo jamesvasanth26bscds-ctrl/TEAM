@@ -414,6 +414,7 @@ const state = {
   usedAutoAlign: false,
   connections: 0,
   score: 0,
+  combo: 1,
   timeRemaining: 60.0,
   timerActive: true,
   rotateDir: 0, // -1 left, 1 right, 0 idle
@@ -439,6 +440,7 @@ const alignmentValueEl = document.getElementById('alignment-value');
 const btnBuildViaduct = document.getElementById('build-viaduct');
 const connectionsCountEl = document.getElementById('connections-count');
 const scoreValueEl = document.getElementById('score-value');
+const comboValueEl = document.getElementById('combo-value');
 const timerValueEl = document.getElementById('timer-value');
 const bonusToastEl = document.getElementById('bonus-toast');
 
@@ -705,13 +707,17 @@ btnBuildViaduct.addEventListener('click', () => {
 
   state.connections += 1;
   const cleanBonus = state.usedAutoAlign ? 0 : 100;
-  state.score += 150 + cleanBonus;
   if (!state.usedAutoAlign) {
+    state.combo += 1;
     state.timeRemaining += 15.0;
-    showBonusToast('+15s CLEAN PASS!');
+    showBonusToast(`+15s CLEAN PASS! (${state.combo}x COMBO)`);
     playCleanPassSound();
+  } else {
+    state.combo = 1;
   }
+  state.score += (150 + cleanBonus) * state.combo;
   connectionsCountEl.textContent = `${state.connections} / 2`;
+  if (comboValueEl) comboValueEl.textContent = `${state.combo}x`;
   scoreValueEl.textContent = `${state.score}`;
 
   if (state.connections === 1) {
