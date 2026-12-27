@@ -450,8 +450,9 @@ function getTheo(id) {
 }
 
 function getActivePair() {
-  if (state.connections === 0) return [theoA, theoB, 'A', 'B'];
-  if (state.connections === 1) return [theoB, theoC, 'B', 'C'];
+  const idx = state.connections % 3;
+  if (idx === 0) return [theoA, theoB, 'A', 'B'];
+  if (idx === 1) return [theoB, theoC, 'B', 'C'];
   return [theoC, theoA, 'C', 'A'];
 }
 
@@ -553,7 +554,7 @@ function isEddyBlockingRoute() {
 }
 
 function checkAlignment() {
-  if (state.connections >= 3) return;
+  if (state.connections >= 4) return;
   const [t1, t2, id1, id2] = getActivePair();
   const { az1, el1, az2, el2 } = getTargetAngles();
   const err1 = angleDiff(state[id1].azimuth, az1) + Math.abs(state[id1].elevation - el1);
@@ -755,7 +756,7 @@ function spawnPermanentBridge() {
 }
 
 btnBuildViaduct.addEventListener('click', () => {
-  if (state.connections >= 3) return;
+  if (state.connections >= 4) return;
   const [t1, t2] = getActivePair();
   const pos1 = new THREE.Vector3(t1.group.position.x, t1.group.position.y + 2.2, t1.group.position.z);
   const pos2 = new THREE.Vector3(t2.group.position.x, t2.group.position.y + 2.2, t2.group.position.z);
@@ -776,36 +777,30 @@ btnBuildViaduct.addEventListener('click', () => {
   const cleanBonus = state.usedAutoAlign ? 0 : 100;
   if (!state.usedAutoAlign) {
     state.combo += 1;
-    state.timeRemaining += 15.0;
-    showBonusToast(`+15s CLEAN PASS! (${state.combo}x COMBO)`);
+    const extraTime = 15.0 + (state.combo - 2) * 5.0;
+    state.timeRemaining += extraTime;
+    showBonusToast(`+${extraTime.toFixed(0)}s CLEAN PASS! (${state.combo}x COMBO)`);
     playCleanPassSound();
   } else {
     state.combo = 1;
   }
   state.score += (150 + cleanBonus) * state.combo;
-  connectionsCountEl.textContent = `${state.connections} / 3`;
+  connectionsCountEl.textContent = `${state.connections} / 4`;
   if (comboValueEl) comboValueEl.textContent = `${state.combo}x`;
   scoreValueEl.textContent = `${state.score}`;
 
-  if (state.connections === 1) {
-    stepSelectEl.classList.remove('active');
-    stepSelectEl.classList.add('done');
-    stepAimEl.classList.add('active');
+  if (state.connections < 4) {
     state.usedAutoAlign = false;
     checkAlignment();
-  } else if (state.connections === 2) {
-    stepAimEl.classList.remove('active');
-    stepAimEl.classList.add('done');
-    stepAlignEl.classList.add('active');
-    state.usedAutoAlign = false;
-    checkAlignment();
-  } else if (state.connections === 3) {
+  } else {
     state.timerActive = false;
+    stepSelectEl.classList.add('done');
+    stepAimEl.classList.add('done');
     stepAlignEl.classList.remove('active');
     stepAlignEl.classList.add('done');
     btnBuildViaduct.disabled = true;
-    btnBuildViaduct.textContent = 'Level 2 Complete!';
-    alignmentValueEl.textContent = 'Level 2 Complete!';
+    btnBuildViaduct.textContent = '4-Combo Complete!';
+    alignmentValueEl.textContent = 'Challenge Complete!';
     alignmentValueEl.classList.add('aligned');
   }
 });
