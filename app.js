@@ -577,7 +577,7 @@ function checkAlignment() {
   const err2 = angleDiff(state[id2].azimuth, az2) + Math.abs(state[id2].elevation - el2);
   const totalErr = err1 + err2;
   const blockedByEddy = isEddyBlockingRoute();
-  const isAligned = state.lasersOn && totalErr < 1.8 && !blockedByEddy;
+  const isAligned = state.lasersOn && totalErr < 1.5 && !blockedByEddy;
 
   if (btnBuildViaduct) {
     btnBuildViaduct.disabled = !isAligned;
@@ -801,7 +801,9 @@ btnBuildViaduct.addEventListener('click', () => {
     state.combo += 1;
     const extraTime = 15.0 + (state.combo - 2) * 5.0;
     state.timeRemaining += extraTime;
-    showBonusToast(`+${extraTime.toFixed(0)}s CLEAN PASS! (${state.combo}x COMBO)`);
+    state.energy = Math.min(100, state.energy + 15);
+    if (energyValueEl) energyValueEl.textContent = `${Math.round(state.energy)}%`;
+    showBonusToast(`+${extraTime.toFixed(0)}s & +15% ENERGY! (${state.combo}x)`);
     playCleanPassSound();
   } else {
     state.combo = 1;
