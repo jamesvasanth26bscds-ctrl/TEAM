@@ -341,19 +341,23 @@ function createTheodolite(x, z, labelColor) {
 const theoA = createTheodolite(-19.5, 2.5, '#0ea5e9');
 const theoB = createTheodolite(19.5, 2.5, '#06b6d4');
 const theoC = createTheodolite(0, -10.5, '#a855f7');
+const theoD = createTheodolite(-10.5, -7.5, '#ec4899');
+const theoE = createTheodolite(10.5, -7.5, '#f59e0b');
 
-// Phase 13: Separate coastal platform for Theodolite C
-const northPlatformGeo = new THREE.CylinderGeometry(3.2, 3.8, 1.1, 24);
-const northPlatformMat = new THREE.MeshStandardMaterial({
-  color: '#64748b',
-  roughness: 0.85,
-  metalness: 0.1
-});
-const northPlatform = new THREE.Mesh(northPlatformGeo, northPlatformMat);
-northPlatform.position.set(0, getTerrainHeight(0, -10.5) - 0.45, -10.5);
-northPlatform.receiveShadow = true;
-northPlatform.castShadow = true;
-scene.add(northPlatform);
+// Phase 13 & 25: Separate coastal tidepool platforms for nodes C, D, E
+function createPlatform(x, z) {
+  const plat = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.8, 3.4, 1.1, 24),
+    new THREE.MeshStandardMaterial({ color: '#64748b', roughness: 0.85, metalness: 0.1 })
+  );
+  plat.position.set(x, getTerrainHeight(x, z) - 0.45, z);
+  plat.receiveShadow = true;
+  plat.castShadow = true;
+  scene.add(plat);
+}
+createPlatform(0, -10.5);
+createPlatform(-10.5, -7.5);
+createPlatform(10.5, -7.5);
 
 // Phase 4: Glowing sightline guide beam connecting Theodolite A and B when aligned
 const spanDist = theoA.group.position.distanceTo(theoB.group.position);
@@ -446,20 +450,26 @@ const state = {
   rotateDir: 0, // -1 left, 1 right, 0 idle
   A: { azimuth: 68, elevation: 4 },
   B: { azimuth: -112, elevation: -3 },
-  C: { azimuth: 15, elevation: 0 }
+  C: { azimuth: 15, elevation: 0 },
+  D: { azimuth: 45, elevation: 0 },
+  E: { azimuth: -45, elevation: 0 }
 };
 
 function getTheo(id) {
   if (id === 'A') return theoA;
   if (id === 'B') return theoB;
-  return theoC;
+  if (id === 'C') return theoC;
+  if (id === 'D') return theoD;
+  return theoE;
 }
 
 function getActivePair() {
-  const idx = state.connections % 3;
+  const idx = state.connections % 5;
   if (idx === 0) return [theoA, theoB, 'A', 'B'];
   if (idx === 1) return [theoB, theoC, 'B', 'C'];
-  return [theoC, theoA, 'C', 'A'];
+  if (idx === 2) return [theoC, theoD, 'C', 'D'];
+  if (idx === 3) return [theoD, theoE, 'D', 'E'];
+  return [theoE, theoA, 'E', 'A'];
 }
 
 function applyTheodoliteAngles() {
@@ -472,9 +482,17 @@ function applyTheodoliteAngles() {
   theoC.azimuthPivot.rotation.y = THREE.MathUtils.degToRad(state.C.azimuth);
   theoC.elevationPivot.rotation.x = THREE.MathUtils.degToRad(-state.C.elevation);
 
+  theoD.azimuthPivot.rotation.y = THREE.MathUtils.degToRad(state.D.azimuth);
+  theoD.elevationPivot.rotation.x = THREE.MathUtils.degToRad(-state.D.elevation);
+
+  theoE.azimuthPivot.rotation.y = THREE.MathUtils.degToRad(state.E.azimuth);
+  theoE.elevationPivot.rotation.x = THREE.MathUtils.degToRad(-state.E.elevation);
+
   theoA.laserBeam.visible = state.lasersOn;
   theoB.laserBeam.visible = state.lasersOn;
   theoC.laserBeam.visible = state.lasersOn;
+  theoD.laserBeam.visible = state.lasersOn;
+  theoE.laserBeam.visible = state.lasersOn;
 
   checkAlignment();
 }
@@ -626,6 +644,8 @@ const elReadout = document.getElementById('elevation-readout');
 const btnTheoA = document.getElementById('select-theoA');
 const btnTheoB = document.getElementById('select-theoB');
 const btnTheoC = document.getElementById('select-theoC');
+const btnTheoD = document.getElementById('select-theoD');
+const btnTheoE = document.getElementById('select-theoE');
 const stepSelectEl = document.getElementById('step-select');
 const stepAimEl = document.getElementById('step-aim');
 const stepAlignEl = document.getElementById('step-align');
@@ -635,13 +655,19 @@ function selectTheodolite(id, fromUserClick = false) {
   btnTheoA.classList.toggle('active', id === 'A');
   btnTheoB.classList.toggle('active', id === 'B');
   if (btnTheoC) btnTheoC.classList.toggle('active', id === 'C');
+  if (btnTheoD) btnTheoD.classList.toggle('active', id === 'D');
+  if (btnTheoE) btnTheoE.classList.toggle('active', id === 'E');
 
-  theoA.ringMat.color.set(id === 'A' ? '#38bdf8' : '#94a3b8');
-  theoA.ringMat.opacity = id === 'A' ? 0.9 : 0.25;
-  theoB.ringMat.color.set(id === 'B' ? '#38bdf8' : '#94a3b8');
-  theoB.ringMat.opacity = id === 'B' ? 0.9 : 0.25;
-  theoC.ringMat.color.set(id === 'C' ? '#38bdf8' : '#94a3b8');
-  theoC.ringMat.opacity = id === 'C' ? 0.9 : 0.25;
+  [
+    ['A', theoA],
+    ['B', theoB],
+    ['C', theoC],
+    ['D', theoD],
+    ['E', theoE]
+  ].forEach(([key, tObj]) => {
+    tObj.ringMat.color.set(id === key ? '#38bdf8' : '#94a3b8');
+    tObj.ringMat.opacity = id === key ? 0.9 : 0.25;
+  });
 
   syncSliders();
 }
@@ -657,6 +683,8 @@ function syncSliders() {
 btnTheoA.addEventListener('click', () => selectTheodolite('A', true));
 btnTheoB.addEventListener('click', () => selectTheodolite('B', true));
 if (btnTheoC) btnTheoC.addEventListener('click', () => selectTheodolite('C', true));
+if (btnTheoD) btnTheoD.addEventListener('click', () => selectTheodolite('D', true));
+if (btnTheoE) btnTheoE.addEventListener('click', () => selectTheodolite('E', true));
 
 // 3D Raycasting for clicking, hovering, and dragging theodolites
 const raycaster = new THREE.Raycaster();

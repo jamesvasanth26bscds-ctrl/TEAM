@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Phase 24 – Level 4 Final Test</title>
+  <title>Phase 25 – Grand Cove Introduction</title>
   <link rel="stylesheet" href="styles.css" />
   <script type="importmap">
     {
@@ -18,10 +18,10 @@
   <div id="canvas-container"></div>
 
   <header class="hud-header">
-    <div class="phase-badge">PHASE 24</div>
-    <h1>Level 4 Final Test</h1>
+    <div class="phase-badge">PHASE 25</div>
+    <h1>Grand Cove Introduction</h1>
     <p class="subtitle">
-      Span the <strong>wide coastal chasm</strong> across multiple nodes while dodging <strong>three active eddies</strong>, conserving energy, and beating the countdown!
+      Welcome to the Grand Cove! Connect all <strong>five theodolite nodes</strong> across separate tidepool platforms into a complete 5-viaduct network.
     </p>
   </header>
 
@@ -40,7 +40,7 @@
     <div class="score-row">
       <span>Time: <strong id="timer-value">60.0s</strong></span>
       <span>Energy: <strong id="energy-value">100%</strong></span>
-      <span>Connections: <strong id="connections-count">0 / 3</strong></span>
+      <span>Connections: <strong id="connections-count">0 / 5</strong></span>
       <span>Combo: <strong id="combo-value">1x</strong></span>
       <span>Score: <strong id="score-value">0</strong></span>
     </div>
@@ -70,9 +70,11 @@
       <div class="theo-selector">
         <span class="panel-label">Active Instrument</span>
         <div class="btn-group">
-          <button class="btn active" id="select-theoA">Theodolite A</button>
-          <button class="btn" id="select-theoB">Theodolite B</button>
-          <button class="btn" id="select-theoC">Theodolite C</button>
+          <button class="btn active" id="select-theoA">A</button>
+          <button class="btn" id="select-theoB">B</button>
+          <button class="btn" id="select-theoC">C</button>
+          <button class="btn" id="select-theoD">D</button>
+          <button class="btn" id="select-theoE">E</button>
         </div>
       </div>
 
