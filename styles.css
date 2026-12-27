@@ -144,6 +144,21 @@ body {
   border-color: rgba(52, 211, 153, 0.35);
 }
 
+.score-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.score-row strong {
+  color: var(--text-main);
+}
+
 .alignment-status {
   display: flex;
   justify-content: space-between;

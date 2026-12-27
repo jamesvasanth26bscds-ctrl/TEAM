@@ -384,6 +384,9 @@ const state = {
   active: 'A',
   lasersOn: true,
   autoAligning: false,
+  usedAutoAlign: false,
+  connections: 0,
+  score: 0,
   rotateDir: 0, // -1 left, 1 right, 0 idle
   A: { azimuth: 68, elevation: 4 },
   B: { azimuth: -112, elevation: -3 }
@@ -405,19 +408,41 @@ function applyTheodoliteAngles() {
 // Check if Theodolite A and B scopes are aligned toward each other
 const alignmentValueEl = document.getElementById('alignment-value');
 const btnBuildViaduct = document.getElementById('build-viaduct');
+const connectionsCountEl = document.getElementById('connections-count');
+const scoreValueEl = document.getElementById('score-value');
+
+function getTargetAngles() {
+  const posA = new THREE.Vector3(theoA.group.position.x, theoA.group.position.y + 2.32, theoA.group.position.z);
+  const posB = new THREE.Vector3(theoB.group.position.x, theoB.group.position.y + 2.32, theoB.group.position.z);
+  const dirAB = new THREE.Vector3().subVectors(posB, posA).normalize();
+  const dirBA = dirAB.clone().negate();
+
+  const azA = THREE.MathUtils.radToDeg(Math.atan2(dirAB.x, dirAB.z));
+  const elA = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(dirAB.y, -1, 1)));
+  const azB = THREE.MathUtils.radToDeg(Math.atan2(dirBA.x, dirBA.z));
+  const elB = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(dirBA.y, -1, 1)));
+  return { azA, elA, azB, elB };
+}
+
+function angleDiff(a, b) {
+  let d = ((a - b + 180) % 360 + 360) % 360 - 180;
+  return Math.abs(d);
+}
+
 function checkAlignment() {
-  // Ideal: A points +X (azimuth 90 deg), B points -X (azimuth -90 deg), elevation ~ 0
-  const errA = Math.abs(state.A.azimuth - 90) + Math.abs(state.A.elevation);
-  const errB = Math.abs(state.B.azimuth + 90) + Math.abs(state.B.elevation);
+  if (state.connections >= 2) return;
+  const { azA, elA, azB, elB } = getTargetAngles();
+  const errA = angleDiff(state.A.azimuth, azA) + Math.abs(state.A.elevation - elA);
+  const errB = angleDiff(state.B.azimuth, azB) + Math.abs(state.B.elevation - elB);
   const totalErr = errA + errB;
-  const isAligned = state.lasersOn && totalErr < 3.0;
+  const isAligned = state.lasersOn && totalErr < 3.5;
 
   if (btnBuildViaduct) {
-    btnBuildViaduct.disabled = !isAligned || laserBridgeGroup.visible;
+    btnBuildViaduct.disabled = !isAligned;
   }
 
   if (isAligned) {
-    alignmentValueEl.textContent = laserBridgeGroup.visible ? 'Viaduct Built!' : 'Sightline Locked!';
+    alignmentValueEl.textContent = 'Sightline Locked!';
     alignmentValueEl.classList.add('aligned');
     theoA.beamMat.color.set('#34d399');
     theoB.beamMat.color.set('#34d399');
@@ -525,16 +550,68 @@ document.getElementById('toggle-lasers').addEventListener('click', () => {
 document.getElementById('auto-align').addEventListener('click', () => {
   state.lasersOn = true;
   state.autoAligning = true;
+  state.usedAutoAlign = true;
 });
 
+function spawnPermanentBridge() {
+  const posA = new THREE.Vector3(theoA.group.position.x, theoA.group.position.y + 2.2, theoA.group.position.z);
+  const posB = new THREE.Vector3(theoB.group.position.x, theoB.group.position.y + 2.2, theoB.group.position.z);
+  const dist = posA.distanceTo(posB);
+  const mid = new THREE.Vector3().addVectors(posA, posB).multiplyScalar(0.5);
+
+  const bridge = new THREE.Group();
+  const deck = new THREE.Mesh(
+    new THREE.BoxGeometry(1.8, 0.14, dist),
+    new THREE.MeshBasicMaterial({ color: '#34d399', transparent: true, opacity: 0.45 })
+  );
+  bridge.add(deck);
+
+  const railGeoLocal = new THREE.CylinderGeometry(0.05, 0.05, dist, 12);
+  railGeoLocal.rotateX(Math.PI / 2);
+  const railMatLocal = new THREE.MeshBasicMaterial({ color: '#6ee7b7' });
+  const r1 = new THREE.Mesh(railGeoLocal, railMatLocal);
+  r1.position.set(0.9, 0.14, 0);
+  const r2 = new THREE.Mesh(railGeoLocal, railMatLocal);
+  r2.position.set(-0.9, 0.14, 0);
+  bridge.add(r1, r2);
+
+  bridge.position.copy(mid);
+  bridge.lookAt(posB);
+  scene.add(bridge);
+}
+
 btnBuildViaduct.addEventListener('click', () => {
-  laserBridgeGroup.visible = true;
-  btnBuildViaduct.textContent = 'Viaduct Built';
-  if (stepAlignEl) {
-    stepAlignEl.classList.remove('active');
+  if (state.connections >= 2) return;
+  spawnPermanentBridge();
+
+  state.connections += 1;
+  const cleanBonus = state.usedAutoAlign ? 0 : 100;
+  state.score += 150 + cleanBonus;
+  connectionsCountEl.textContent = `${state.connections} / 2`;
+  scoreValueEl.textContent = `${state.score}`;
+
+  if (state.connections === 1) {
+    stepSelectEl.classList.remove('active');
+    stepSelectEl.classList.add('done');
+    stepAimEl.classList.add('active');
+
+    // Reposition nodes for Connection #2 (diagonal chasm span)
+    theoA.group.position.set(-11.5, getTerrainHeight(-11.5, -5.5), -5.5);
+    theoB.group.position.set(11.5, getTerrainHeight(11.5, 5.5), 5.5);
+    state.usedAutoAlign = false;
+    state.A = { azimuth: 45, elevation: 3 };
+    state.B = { azimuth: -135, elevation: -3 };
+    syncSliders();
+    applyTheodoliteAngles();
+  } else if (state.connections === 2) {
+    stepAimEl.classList.remove('active');
+    stepAimEl.classList.add('done');
     stepAlignEl.classList.add('done');
+    btnBuildViaduct.disabled = true;
+    btnBuildViaduct.textContent = 'Level 1 Complete!';
+    alignmentValueEl.textContent = cleanBonus > 0 ? 'Level 1 Complete! (+Clean Bonus)' : 'Level 1 Complete!';
+    alignmentValueEl.classList.add('aligned');
   }
-  checkAlignment();
 });
 
 // Phase 3: Left / Right Scope Rotation (Buttons + Keyboard Arrows)
@@ -610,21 +687,22 @@ function animate() {
 
   // Smooth auto-alignment animation
   if (state.autoAligning) {
-    state.A.azimuth += (90 - state.A.azimuth) * 0.08;
-    state.A.elevation += (0 - state.A.elevation) * 0.08;
-    state.B.azimuth += (-90 - state.B.azimuth) * 0.08;
-    state.B.elevation += (0 - state.B.elevation) * 0.08;
+    const { azA, elA, azB, elB } = getTargetAngles();
+    state.A.azimuth += (azA - state.A.azimuth) * 0.08;
+    state.A.elevation += (elA - state.A.elevation) * 0.08;
+    state.B.azimuth += (azB - state.B.azimuth) * 0.08;
+    state.B.elevation += (elB - state.B.elevation) * 0.08;
     syncSliders();
     applyTheodoliteAngles();
 
     if (
-      Math.abs(state.A.azimuth - 90) < 0.05 &&
-      Math.abs(state.B.azimuth + 90) < 0.05
+      Math.abs(state.A.azimuth - azA) < 0.05 &&
+      Math.abs(state.B.azimuth - azB) < 0.05
     ) {
-      state.A.azimuth = 90;
-      state.A.elevation = 0;
-      state.B.azimuth = -90;
-      state.B.elevation = 0;
+      state.A.azimuth = azA;
+      state.A.elevation = elA;
+      state.B.azimuth = azB;
+      state.B.elevation = elB;
       state.autoAligning = false;
       syncSliders();
       applyTheodoliteAngles();
