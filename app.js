@@ -341,6 +341,19 @@ const theoA = createTheodolite(-14.5, 1.5, '#0ea5e9');
 const theoB = createTheodolite(14.5, 1.5, '#06b6d4');
 const theoC = createTheodolite(0, -10.5, '#a855f7');
 
+// Phase 13: Separate coastal platform for Theodolite C
+const northPlatformGeo = new THREE.CylinderGeometry(3.2, 3.8, 1.1, 24);
+const northPlatformMat = new THREE.MeshStandardMaterial({
+  color: '#64748b',
+  roughness: 0.85,
+  metalness: 0.1
+});
+const northPlatform = new THREE.Mesh(northPlatformGeo, northPlatformMat);
+northPlatform.position.set(0, getTerrainHeight(0, -10.5) - 0.45, -10.5);
+northPlatform.receiveShadow = true;
+northPlatform.castShadow = true;
+scene.add(northPlatform);
+
 // Phase 4: Glowing sightline guide beam connecting Theodolite A and B when aligned
 const spanDist = theoA.group.position.distanceTo(theoB.group.position);
 const guideGeo = new THREE.CylinderGeometry(0.08, 0.08, spanDist, 16);
@@ -823,6 +836,7 @@ const viewpoints = {
   overview: { pos: new THREE.Vector3(0, 18, 42), target: new THREE.Vector3(0, 2.5, 0) },
   theoA: { pos: new THREE.Vector3(-21, 7.5, 9), target: new THREE.Vector3(-12, 3.8, 1.5) },
   theoB: { pos: new THREE.Vector3(21, 7.5, 9), target: new THREE.Vector3(12, 3.8, 1.5) },
+  theoC: { pos: new THREE.Vector3(0, 9.5, -2.5), target: new THREE.Vector3(0, 4.2, -10.5) },
   chasms: { pos: new THREE.Vector3(0, 9.5, 19), target: new THREE.Vector3(0, 1.5, 2) }
 };
 
