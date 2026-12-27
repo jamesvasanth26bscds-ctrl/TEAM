@@ -339,6 +339,7 @@ function createTheodolite(x, z, labelColor) {
 
 const theoA = createTheodolite(-14.5, 1.5, '#0ea5e9');
 const theoB = createTheodolite(14.5, 1.5, '#06b6d4');
+const theoC = createTheodolite(0, -10.5, '#a855f7');
 
 // Phase 4: Glowing sightline guide beam connecting Theodolite A and B when aligned
 const spanDist = theoA.group.position.distanceTo(theoB.group.position);
@@ -406,6 +407,11 @@ eddyGroup.add(eddyVortex);
 eddyGroup.position.set(0, 0.25, 1.5);
 scene.add(eddyGroup);
 
+// Phase 12: Second moving tidepool eddy
+const eddyGroup2 = eddyGroup.clone();
+eddyGroup2.position.set(4.5, 0.25, -3.5);
+scene.add(eddyGroup2);
+
 // Initial unaligned angles so user can align them
 const state = {
   active: 'A',
@@ -419,8 +425,21 @@ const state = {
   timerActive: true,
   rotateDir: 0, // -1 left, 1 right, 0 idle
   A: { azimuth: 68, elevation: 4 },
-  B: { azimuth: -112, elevation: -3 }
+  B: { azimuth: -112, elevation: -3 },
+  C: { azimuth: 15, elevation: 0 }
 };
+
+function getTheo(id) {
+  if (id === 'A') return theoA;
+  if (id === 'B') return theoB;
+  return theoC;
+}
+
+function getActivePair() {
+  if (state.connections === 0) return [theoA, theoB, 'A', 'B'];
+  if (state.connections === 1) return [theoB, theoC, 'B', 'C'];
+  return [theoC, theoA, 'C', 'A'];
+}
 
 function applyTheodoliteAngles() {
   theoA.azimuthPivot.rotation.y = THREE.MathUtils.degToRad(state.A.azimuth);
@@ -429,8 +448,12 @@ function applyTheodoliteAngles() {
   theoB.azimuthPivot.rotation.y = THREE.MathUtils.degToRad(state.B.azimuth);
   theoB.elevationPivot.rotation.x = THREE.MathUtils.degToRad(-state.B.elevation);
 
+  theoC.azimuthPivot.rotation.y = THREE.MathUtils.degToRad(state.C.azimuth);
+  theoC.elevationPivot.rotation.x = THREE.MathUtils.degToRad(-state.C.elevation);
+
   theoA.laserBeam.visible = state.lasersOn;
   theoB.laserBeam.visible = state.lasersOn;
+  theoC.laserBeam.visible = state.lasersOn;
 
   checkAlignment();
 }
@@ -477,16 +500,17 @@ function showBonusToast(text) {
 }
 
 function getTargetAngles() {
-  const posA = new THREE.Vector3(theoA.group.position.x, theoA.group.position.y + 2.32, theoA.group.position.z);
-  const posB = new THREE.Vector3(theoB.group.position.x, theoB.group.position.y + 2.32, theoB.group.position.z);
-  const dirAB = new THREE.Vector3().subVectors(posB, posA).normalize();
-  const dirBA = dirAB.clone().negate();
+  const [t1, t2] = getActivePair();
+  const pos1 = new THREE.Vector3(t1.group.position.x, t1.group.position.y + 2.32, t1.group.position.z);
+  const pos2 = new THREE.Vector3(t2.group.position.x, t2.group.position.y + 2.32, t2.group.position.z);
+  const dir12 = new THREE.Vector3().subVectors(pos2, pos1).normalize();
+  const dir21 = dir12.clone().negate();
 
-  const azA = THREE.MathUtils.radToDeg(Math.atan2(dirAB.x, dirAB.z));
-  const elA = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(dirAB.y, -1, 1)));
-  const azB = THREE.MathUtils.radToDeg(Math.atan2(dirBA.x, dirBA.z));
-  const elB = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(dirBA.y, -1, 1)));
-  return { azA, elA, azB, elB };
+  const az1 = THREE.MathUtils.radToDeg(Math.atan2(dir12.x, dir12.z));
+  const el1 = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(dir12.y, -1, 1)));
+  const az2 = THREE.MathUtils.radToDeg(Math.atan2(dir21.x, dir21.z));
+  const el2 = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(dir21.y, -1, 1)));
+  return { az1, el1, az2, el2 };
 }
 
 function angleDiff(a, b) {
@@ -495,28 +519,32 @@ function angleDiff(a, b) {
 }
 
 function isEddyBlockingRoute() {
-  const posA = new THREE.Vector2(theoA.group.position.x, theoA.group.position.z);
-  const posB = new THREE.Vector2(theoB.group.position.x, theoB.group.position.z);
-  const eddyPos = new THREE.Vector2(eddyGroup.position.x, eddyGroup.position.z);
-
-  const ab = new THREE.Vector2().subVectors(posB, posA);
+  const [t1, t2] = getActivePair();
+  const pos1 = new THREE.Vector2(t1.group.position.x, t1.group.position.z);
+  const pos2 = new THREE.Vector2(t2.group.position.x, t2.group.position.z);
+  const ab = new THREE.Vector2().subVectors(pos2, pos1);
   const lenSq = ab.lengthSq();
   if (lenSq === 0) return false;
-  const tProj = THREE.MathUtils.clamp(
-    new THREE.Vector2().subVectors(eddyPos, posA).dot(ab) / lenSq,
-    0,
-    1
-  );
-  const closest = posA.clone().add(ab.multiplyScalar(tProj));
-  return closest.distanceTo(eddyPos) < 2.2;
+
+  return [eddyGroup, eddyGroup2].some((eddy) => {
+    const eddyPos = new THREE.Vector2(eddy.position.x, eddy.position.z);
+    const tProj = THREE.MathUtils.clamp(
+      new THREE.Vector2().subVectors(eddyPos, pos1).dot(ab) / lenSq,
+      0,
+      1
+    );
+    const closest = pos1.clone().add(ab.clone().multiplyScalar(tProj));
+    return closest.distanceTo(eddyPos) < 2.2;
+  });
 }
 
 function checkAlignment() {
-  if (state.connections >= 2) return;
-  const { azA, elA, azB, elB } = getTargetAngles();
-  const errA = angleDiff(state.A.azimuth, azA) + Math.abs(state.A.elevation - elA);
-  const errB = angleDiff(state.B.azimuth, azB) + Math.abs(state.B.elevation - elB);
-  const totalErr = errA + errB;
+  if (state.connections >= 3) return;
+  const [t1, t2, id1, id2] = getActivePair();
+  const { az1, el1, az2, el2 } = getTargetAngles();
+  const err1 = angleDiff(state[id1].azimuth, az1) + Math.abs(state[id1].elevation - el1);
+  const err2 = angleDiff(state[id2].azimuth, az2) + Math.abs(state[id2].elevation - el2);
+  const totalErr = err1 + err2;
   const blockedByEddy = isEddyBlockingRoute();
   const isAligned = state.lasersOn && totalErr < 3.5 && !blockedByEddy;
 
@@ -527,20 +555,20 @@ function checkAlignment() {
   if (blockedByEddy && state.lasersOn) {
     alignmentValueEl.textContent = 'Blocked by Eddy!';
     alignmentValueEl.classList.remove('aligned');
-    theoA.beamMat.color.set('#f59e0b');
-    theoB.beamMat.color.set('#f59e0b');
+    t1.beamMat.color.set('#f59e0b');
+    t2.beamMat.color.set('#f59e0b');
     sightlineGuide.visible = false;
   } else if (isAligned) {
     alignmentValueEl.textContent = 'Sightline Locked!';
     alignmentValueEl.classList.add('aligned');
-    theoA.beamMat.color.set('#34d399');
-    theoB.beamMat.color.set('#34d399');
+    t1.beamMat.color.set('#34d399');
+    t2.beamMat.color.set('#34d399');
     sightlineGuide.visible = true;
   } else {
     alignmentValueEl.textContent = `Offset (${totalErr.toFixed(1)}°)`;
     alignmentValueEl.classList.remove('aligned');
-    theoA.beamMat.color.set('#22d3ee');
-    theoB.beamMat.color.set('#22d3ee');
+    t1.beamMat.color.set('#22d3ee');
+    t2.beamMat.color.set('#22d3ee');
     sightlineGuide.visible = false;
   }
 }
@@ -552,6 +580,7 @@ const azReadout = document.getElementById('azimuth-readout');
 const elReadout = document.getElementById('elevation-readout');
 const btnTheoA = document.getElementById('select-theoA');
 const btnTheoB = document.getElementById('select-theoB');
+const btnTheoC = document.getElementById('select-theoC');
 const stepSelectEl = document.getElementById('step-select');
 const stepAimEl = document.getElementById('step-aim');
 const stepAlignEl = document.getElementById('step-align');
@@ -560,17 +589,15 @@ function selectTheodolite(id, fromUserClick = false) {
   state.active = id;
   btnTheoA.classList.toggle('active', id === 'A');
   btnTheoB.classList.toggle('active', id === 'B');
+  if (btnTheoC) btnTheoC.classList.toggle('active', id === 'C');
 
   theoA.ringMat.color.set(id === 'A' ? '#38bdf8' : '#94a3b8');
   theoA.ringMat.opacity = id === 'A' ? 0.9 : 0.25;
   theoB.ringMat.color.set(id === 'B' ? '#38bdf8' : '#94a3b8');
   theoB.ringMat.opacity = id === 'B' ? 0.9 : 0.25;
+  theoC.ringMat.color.set(id === 'C' ? '#38bdf8' : '#94a3b8');
+  theoC.ringMat.opacity = id === 'C' ? 0.9 : 0.25;
 
-  if (fromUserClick && stepSelectEl) {
-    stepSelectEl.classList.remove('active');
-    stepSelectEl.classList.add('done');
-    stepAimEl.classList.add('active');
-  }
   syncSliders();
 }
 
@@ -584,6 +611,7 @@ function syncSliders() {
 
 btnTheoA.addEventListener('click', () => selectTheodolite('A', true));
 btnTheoB.addEventListener('click', () => selectTheodolite('B', true));
+if (btnTheoC) btnTheoC.addEventListener('click', () => selectTheodolite('C', true));
 
 // 3D Raycasting for clicking, hovering, and dragging theodolites
 const raycaster = new THREE.Raycaster();
@@ -646,6 +674,8 @@ renderer.domElement.addEventListener('pointerup', (e) => {
     selectTheodolite('A', true);
   } else if (raycaster.intersectObject(theoB.group, true).length > 0) {
     selectTheodolite('B', true);
+  } else if (raycaster.intersectObject(theoC.group, true).length > 0) {
+    selectTheodolite('C', true);
   }
 });
 
@@ -702,8 +732,22 @@ function spawnPermanentBridge() {
 }
 
 btnBuildViaduct.addEventListener('click', () => {
-  if (state.connections >= 2) return;
-  spawnPermanentBridge();
+  if (state.connections >= 3) return;
+  const [t1, t2] = getActivePair();
+  const pos1 = new THREE.Vector3(t1.group.position.x, t1.group.position.y + 2.2, t1.group.position.z);
+  const pos2 = new THREE.Vector3(t2.group.position.x, t2.group.position.y + 2.2, t2.group.position.z);
+  const dist = pos1.distanceTo(pos2);
+  const mid = new THREE.Vector3().addVectors(pos1, pos2).multiplyScalar(0.5);
+
+  const bridge = new THREE.Group();
+  const deck = new THREE.Mesh(
+    new THREE.BoxGeometry(1.8, 0.14, dist),
+    new THREE.MeshBasicMaterial({ color: '#34d399', transparent: true, opacity: 0.45 })
+  );
+  bridge.add(deck);
+  bridge.position.copy(mid);
+  bridge.lookAt(pos2);
+  scene.add(bridge);
 
   state.connections += 1;
   const cleanBonus = state.usedAutoAlign ? 0 : 100;
@@ -716,7 +760,7 @@ btnBuildViaduct.addEventListener('click', () => {
     state.combo = 1;
   }
   state.score += (150 + cleanBonus) * state.combo;
-  connectionsCountEl.textContent = `${state.connections} / 2`;
+  connectionsCountEl.textContent = `${state.connections} / 3`;
   if (comboValueEl) comboValueEl.textContent = `${state.combo}x`;
   scoreValueEl.textContent = `${state.score}`;
 
@@ -724,23 +768,21 @@ btnBuildViaduct.addEventListener('click', () => {
     stepSelectEl.classList.remove('active');
     stepSelectEl.classList.add('done');
     stepAimEl.classList.add('active');
-
-    // Reposition nodes for Connection #2 (diagonal chasm span)
-    theoA.group.position.set(-11.5, getTerrainHeight(-11.5, -5.5), -5.5);
-    theoB.group.position.set(11.5, getTerrainHeight(11.5, 5.5), 5.5);
     state.usedAutoAlign = false;
-    state.A = { azimuth: 45, elevation: 3 };
-    state.B = { azimuth: -135, elevation: -3 };
-    syncSliders();
-    applyTheodoliteAngles();
+    checkAlignment();
   } else if (state.connections === 2) {
-    state.timerActive = false;
     stepAimEl.classList.remove('active');
     stepAimEl.classList.add('done');
+    stepAlignEl.classList.add('active');
+    state.usedAutoAlign = false;
+    checkAlignment();
+  } else if (state.connections === 3) {
+    state.timerActive = false;
+    stepAlignEl.classList.remove('active');
     stepAlignEl.classList.add('done');
     btnBuildViaduct.disabled = true;
-    btnBuildViaduct.textContent = 'Level 1 Complete!';
-    alignmentValueEl.textContent = cleanBonus > 0 ? 'Level 1 Complete! (+15s & Bonus)' : 'Level 1 Complete!';
+    btnBuildViaduct.textContent = 'Level 2 Complete!';
+    alignmentValueEl.textContent = 'Level 2 Complete!';
     alignmentValueEl.classList.add('aligned');
   }
 });
@@ -821,10 +863,14 @@ function animate() {
     }
   }
 
-  // Phase 8: Slow-moving receding moon-tide eddy drift & rotation
+  // Phase 8 & 12: Slow-moving receding moon-tide eddies drift & rotation
   eddyGroup.rotation.y = t * 1.4;
   eddyGroup.position.z = 1.5 + Math.sin(t * 0.45) * 5.2;
   eddyGroup.position.x = Math.cos(t * 0.3) * 1.8;
+
+  eddyGroup2.rotation.y = -t * 1.2;
+  eddyGroup2.position.z = -3.5 + Math.cos(t * 0.4) * 4.8;
+  eddyGroup2.position.x = Math.sin(t * 0.35) * 4.5;
   checkAlignment();
 
   // Gentle ocean wave motion

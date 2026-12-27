@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Phase 11 – Combo Connection Tutorial</title>
+  <title>Phase 12 – Level 2 Final Test</title>
   <link rel="stylesheet" href="styles.css" />
   <script type="importmap">
     {
@@ -18,10 +18,10 @@
   <div id="canvas-container"></div>
 
   <header class="hud-header">
-    <div class="phase-badge">PHASE 11</div>
-    <h1>Combo Connection Tutorial</h1>
+    <div class="phase-badge">PHASE 12</div>
+    <h1>Level 2 Final Test</h1>
     <p class="subtitle">
-      Build consecutive <strong>clean passes</strong> without mistakes to increase your <strong>Combo Multiplier</strong> and maximize points!
+      Reposition instruments around <strong>two moving tidepool eddies</strong>, maintain combos, and build <strong>3 laser viaducts</strong> before time expires!
     </p>
   </header>
 
@@ -30,16 +30,16 @@
   <aside class="objective-card" id="objective-card">
     <div class="card-header">
       <span class="dot"></span>
-      <h2>Timed Survey</h2>
+      <h2>Level 2 Final Test</h2>
     </div>
     <ul class="tutorial-steps">
-      <li id="step-select" class="active">1. Complete Viaduct Connection #1</li>
-      <li id="step-aim">2. Complete Viaduct Connection #2</li>
-      <li id="step-align">3. Clean pass extends time (+15s)</li>
+      <li id="step-select" class="active">1. Build Viaduct #1 (A &harr; B)</li>
+      <li id="step-aim">2. Build Viaduct #2 (B &harr; C)</li>
+      <li id="step-align">3. Build Viaduct #3 (C &harr; A)</li>
     </ul>
     <div class="score-row">
       <span>Time: <strong id="timer-value">60.0s</strong></span>
-      <span>Connections: <strong id="connections-count">0 / 2</strong></span>
+      <span>Connections: <strong id="connections-count">0 / 3</strong></span>
       <span>Combo: <strong id="combo-value">1x</strong></span>
       <span>Score: <strong id="score-value">0</strong></span>
     </div>
@@ -64,8 +64,9 @@
       <div class="theo-selector">
         <span class="panel-label">Active Instrument</span>
         <div class="btn-group">
-          <button class="btn active" id="select-theoA">Theodolite A (West)</button>
-          <button class="btn" id="select-theoB">Theodolite B (East)</button>
+          <button class="btn active" id="select-theoA">Theodolite A</button>
+          <button class="btn" id="select-theoB">Theodolite B</button>
+          <button class="btn" id="select-theoC">Theodolite C</button>
         </div>
       </div>
 
