@@ -884,17 +884,17 @@ function animate() {
     }
   }
 
-  // Phase 16 & 19: Two crosscurrent tidepool eddies + Moon-Tide Warning System
+  // Phase 20: Faster receding current tidepool eddies + Moon-Tide Warning System
   const prevZ1 = eddyGroup.position.z;
   const prevX2 = eddyGroup2.position.x;
 
-  eddyGroup.rotation.y = t * 1.4;
-  eddyGroup.position.z = 1.0 + Math.sin(t * 0.5) * 6.5;
-  eddyGroup.position.x = Math.cos(t * 0.25) * 2.2;
+  eddyGroup.rotation.y = t * 2.4;
+  eddyGroup.position.z = 1.0 + Math.sin(t * 0.95) * 6.5;
+  eddyGroup.position.x = Math.cos(t * 0.5) * 2.2;
 
-  eddyGroup2.rotation.y = -t * 1.5;
-  eddyGroup2.position.x = Math.sin(t * 0.42) * 10.5;
-  eddyGroup2.position.z = -3.0 + Math.cos(t * 0.3) * 2.8;
+  eddyGroup2.rotation.y = -t * 2.6;
+  eddyGroup2.position.x = Math.sin(t * 0.85) * 10.5;
+  eddyGroup2.position.z = -3.0 + Math.cos(t * 0.55) * 2.8;
 
   if (tideValueEl && tideWarningEl) {
     const dir1 = eddyGroup.position.z - prevZ1 >= 0 ? 'S ↓' : 'N ↑';
