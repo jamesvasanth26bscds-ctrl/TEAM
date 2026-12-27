@@ -887,14 +887,14 @@ function animate() {
     }
   }
 
-  // Phase 8 & 12: Slow-moving receding moon-tide eddies drift & rotation
+  // Phase 16: Two crosscurrent tidepool eddies travelling in different directions
   eddyGroup.rotation.y = t * 1.4;
-  eddyGroup.position.z = 1.5 + Math.sin(t * 0.45) * 5.2;
-  eddyGroup.position.x = Math.cos(t * 0.3) * 1.8;
+  eddyGroup.position.z = 1.0 + Math.sin(t * 0.5) * 6.5;
+  eddyGroup.position.x = Math.cos(t * 0.25) * 2.2;
 
-  eddyGroup2.rotation.y = -t * 1.2;
-  eddyGroup2.position.z = -3.5 + Math.cos(t * 0.4) * 4.8;
-  eddyGroup2.position.x = Math.sin(t * 0.35) * 4.5;
+  eddyGroup2.rotation.y = -t * 1.5;
+  eddyGroup2.position.x = Math.sin(t * 0.42) * 10.5;
+  eddyGroup2.position.z = -3.0 + Math.cos(t * 0.3) * 2.8;
   checkAlignment();
 
   // Gentle ocean wave motion
