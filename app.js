@@ -435,6 +435,7 @@ const state = {
   connections: 0,
   score: 0,
   combo: 1,
+  energy: 100.0,
   timeRemaining: 60.0,
   timerActive: true,
   rotateDir: 0, // -1 left, 1 right, 0 idle
@@ -479,7 +480,20 @@ const btnBuildViaduct = document.getElementById('build-viaduct');
 const connectionsCountEl = document.getElementById('connections-count');
 const scoreValueEl = document.getElementById('score-value');
 const comboValueEl = document.getElementById('combo-value');
+const energyValueEl = document.getElementById('energy-value');
 const timerValueEl = document.getElementById('timer-value');
+
+function spendEnergy(amount) {
+  state.energy = Math.max(0, state.energy - amount);
+  if (energyValueEl) {
+    energyValueEl.textContent = `${Math.round(state.energy)}%`;
+    energyValueEl.style.color = state.energy <= 20 ? '#f87171' : '';
+  }
+  if (state.energy <= 0) {
+    alignmentValueEl.textContent = 'Out of Energy!';
+    alignmentValueEl.classList.remove('aligned');
+  }
+}
 const bonusToastEl = document.getElementById('bonus-toast');
 const tideValueEl = document.getElementById('tide-value');
 const tideWarningEl = document.getElementById('tide-warning');
@@ -665,13 +679,15 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   raycaster.setFromCamera(pointer, camera);
 
   if (isDraggingTheo) {
+    if (state.energy <= 0) return;
     const terrainHits = raycaster.intersectObject(terrain, false);
     if (terrainHits.length > 0) {
       const pt = terrainHits[0].point;
       const clampedX = THREE.MathUtils.clamp(pt.x, -22, 22);
       const clampedZ = THREE.MathUtils.clamp(pt.z, -12, 12);
-      const activeTheo = state.active === 'A' ? theoA : theoB;
+      const activeTheo = state.active === 'A' ? theoA : (state.active === 'B' ? theoB : theoC);
       activeTheo.group.position.set(clampedX, getTerrainHeight(clampedX, clampedZ), clampedZ);
+      spendEnergy(0.35);
       checkAlignment();
     }
     return;
@@ -706,15 +722,19 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 });
 
 azSlider.addEventListener('input', (e) => {
+  if (state.energy <= 0) return;
   state.autoAligning = false;
   state[state.active].azimuth = parseFloat(e.target.value);
+  spendEnergy(0.15);
   syncSliders();
   applyTheodoliteAngles();
 });
 
 elSlider.addEventListener('input', (e) => {
+  if (state.energy <= 0) return;
   state.autoAligning = false;
   state[state.active].elevation = parseFloat(e.target.value);
+  spendEnergy(0.15);
   syncSliders();
   applyTheodoliteAngles();
 });
@@ -959,7 +979,7 @@ function animate() {
   inactiveTheo.leftArrowMat.opacity = 0.12;
   inactiveTheo.rightArrowMat.opacity = 0.12;
 
-  if (state.rotateDir !== 0) {
+  if (state.rotateDir !== 0 && state.energy > 0) {
     // Left (-1) increases azimuth (CCW), Right (+1) decreases azimuth (CW)
     const nextAz = THREE.MathUtils.clamp(
       state[state.active].azimuth - state.rotateDir * 0.9,
@@ -967,6 +987,7 @@ function animate() {
       180
     );
     state[state.active].azimuth = nextAz;
+    spendEnergy(0.12);
     syncSliders();
     applyTheodoliteAngles();
     activeTheo.leftArrowMat.opacity = state.rotateDir === -1 ? 0.95 : 0.2;
