@@ -550,24 +550,56 @@ function syncSliders() {
 btnTheoA.addEventListener('click', () => selectTheodolite('A', true));
 btnTheoB.addEventListener('click', () => selectTheodolite('B', true));
 
-// 3D Raycasting for clicking & hovering theodolites
+// 3D Raycasting for clicking, hovering, and dragging theodolites
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 let pointerDownPos = { x: 0, y: 0 };
+let isDraggingTheo = false;
 
 renderer.domElement.addEventListener('pointerdown', (e) => {
   pointerDownPos = { x: e.clientX, y: e.clientY };
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+
+  const activeTheo = state.active === 'A' ? theoA : theoB;
+  if (raycaster.intersectObject(activeTheo.group, true).length > 0) {
+    isDraggingTheo = true;
+    controls.enabled = false;
+    renderer.domElement.style.cursor = 'move';
+  }
 });
 
 renderer.domElement.addEventListener('pointermove', (e) => {
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
+
+  if (isDraggingTheo) {
+    const terrainHits = raycaster.intersectObject(terrain, false);
+    if (terrainHits.length > 0) {
+      const pt = terrainHits[0].point;
+      const clampedX = THREE.MathUtils.clamp(pt.x, -22, 22);
+      const clampedZ = THREE.MathUtils.clamp(pt.z, -12, 12);
+      const activeTheo = state.active === 'A' ? theoA : theoB;
+      activeTheo.group.position.set(clampedX, getTerrainHeight(clampedX, clampedZ), clampedZ);
+      checkAlignment();
+    }
+    return;
+  }
+
   const hits = raycaster.intersectObjects([theoA.group, theoB.group], true);
   renderer.domElement.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
 });
 
 renderer.domElement.addEventListener('pointerup', (e) => {
+  if (isDraggingTheo) {
+    isDraggingTheo = false;
+    controls.enabled = true;
+    renderer.domElement.style.cursor = 'grab';
+    return;
+  }
+
   const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
   if (dist > 6) return; // Ignore orbit drags
 
