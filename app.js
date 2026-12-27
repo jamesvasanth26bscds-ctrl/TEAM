@@ -554,7 +554,7 @@ function isEddyBlockingRoute() {
 }
 
 function checkAlignment() {
-  if (state.connections >= 4) return;
+  if (state.connections >= 3) return;
   const [t1, t2, id1, id2] = getActivePair();
   const { az1, el1, az2, el2 } = getTargetAngles();
   const err1 = angleDiff(state[id1].azimuth, az1) + Math.abs(state[id1].elevation - el1);
@@ -756,7 +756,7 @@ function spawnPermanentBridge() {
 }
 
 btnBuildViaduct.addEventListener('click', () => {
-  if (state.connections >= 4) return;
+  if (state.connections >= 3) return;
   const [t1, t2] = getActivePair();
   const pos1 = new THREE.Vector3(t1.group.position.x, t1.group.position.y + 2.2, t1.group.position.z);
   const pos2 = new THREE.Vector3(t2.group.position.x, t2.group.position.y + 2.2, t2.group.position.z);
@@ -785,11 +785,11 @@ btnBuildViaduct.addEventListener('click', () => {
     state.combo = 1;
   }
   state.score += (150 + cleanBonus) * state.combo;
-  connectionsCountEl.textContent = `${state.connections} / 4`;
+  connectionsCountEl.textContent = `${state.connections} / 3`;
   if (comboValueEl) comboValueEl.textContent = `${state.combo}x`;
   scoreValueEl.textContent = `${state.score}`;
 
-  if (state.connections < 4) {
+  if (state.connections < 3) {
     state.usedAutoAlign = false;
     checkAlignment();
   } else {
@@ -799,8 +799,8 @@ btnBuildViaduct.addEventListener('click', () => {
     stepAlignEl.classList.remove('active');
     stepAlignEl.classList.add('done');
     btnBuildViaduct.disabled = true;
-    btnBuildViaduct.textContent = '4-Combo Complete!';
-    alignmentValueEl.textContent = 'Challenge Complete!';
+    btnBuildViaduct.textContent = 'Level 3 Complete!';
+    alignmentValueEl.textContent = 'Network Online!';
     alignmentValueEl.classList.add('aligned');
   }
 });
