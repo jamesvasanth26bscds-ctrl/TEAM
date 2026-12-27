@@ -884,16 +884,17 @@ function animate() {
     }
   }
 
-  // Phase 20: Faster receding current tidepool eddies + Moon-Tide Warning System
+  // Phase 21: Sudden eddy surges + Moon-Tide Warning System
   const prevZ1 = eddyGroup.position.z;
   const prevX2 = eddyGroup2.position.x;
+  const surge = Math.pow(Math.max(0, Math.sin(t * 0.45)), 8) * 3.5;
 
   eddyGroup.rotation.y = t * 2.4;
-  eddyGroup.position.z = 1.0 + Math.sin(t * 0.95) * 6.5;
+  eddyGroup.position.z = 1.0 + Math.sin(t * 0.95) * 6.5 - surge;
   eddyGroup.position.x = Math.cos(t * 0.5) * 2.2;
 
   eddyGroup2.rotation.y = -t * 2.6;
-  eddyGroup2.position.x = Math.sin(t * 0.85) * 10.5;
+  eddyGroup2.position.x = Math.sin(t * 0.85) * 10.5 + surge * 0.6;
   eddyGroup2.position.z = -3.0 + Math.cos(t * 0.55) * 2.8;
 
   if (tideValueEl && tideWarningEl) {
