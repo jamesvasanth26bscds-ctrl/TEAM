@@ -340,6 +340,21 @@ function createTheodolite(x, z, labelColor) {
 const theoA = createTheodolite(-14.5, 1.5, '#0ea5e9');
 const theoB = createTheodolite(14.5, 1.5, '#06b6d4');
 
+// Phase 4: Glowing sightline guide beam connecting Theodolite A and B when aligned
+const spanDist = theoA.group.position.distanceTo(theoB.group.position);
+const guideGeo = new THREE.CylinderGeometry(0.08, 0.08, spanDist, 16);
+guideGeo.rotateZ(Math.PI / 2);
+const guideMat = new THREE.MeshBasicMaterial({
+  color: '#34d399',
+  transparent: true,
+  opacity: 0.0
+});
+const sightlineGuide = new THREE.Mesh(guideGeo, guideMat);
+const midY = (theoA.group.position.y + theoB.group.position.y) * 0.5 + 2.32;
+sightlineGuide.position.set(0, midY, 1.5);
+sightlineGuide.visible = false;
+scene.add(sightlineGuide);
+
 // Initial unaligned angles so user can align them
 const state = {
   active: 'A',
@@ -372,10 +387,11 @@ function checkAlignment() {
   const totalErr = errA + errB;
 
   if (state.lasersOn && totalErr < 3.0) {
-    alignmentValueEl.textContent = 'Viaduct Locked!';
+    alignmentValueEl.textContent = 'Sightline Locked!';
     alignmentValueEl.classList.add('aligned');
     theoA.beamMat.color.set('#34d399');
     theoB.beamMat.color.set('#34d399');
+    sightlineGuide.visible = true;
     if (stepAlignEl) {
       stepAimEl.classList.remove('active');
       stepAimEl.classList.add('done');
@@ -387,6 +403,7 @@ function checkAlignment() {
     alignmentValueEl.classList.remove('aligned');
     theoA.beamMat.color.set('#22d3ee');
     theoB.beamMat.color.set('#22d3ee');
+    sightlineGuide.visible = false;
   }
 }
 
@@ -612,10 +629,13 @@ function animate() {
     activeTheo.rightArrowMat.opacity = 0.35;
   }
 
-  // Pulse the active theodolite's selection ring
+  // Pulse the active theodolite's selection ring and glowing sightline guide
   const pulse = 1 + Math.sin(t * 3.5) * 0.08;
   theoA.selectionRing.scale.setScalar(state.active === 'A' ? pulse : 1);
   theoB.selectionRing.scale.setScalar(state.active === 'B' ? pulse : 1);
+  if (sightlineGuide.visible) {
+    guideMat.opacity = 0.55 + Math.sin(t * 4.5) * 0.25;
+  }
 
   controls.update();
   renderer.render(scene, camera);

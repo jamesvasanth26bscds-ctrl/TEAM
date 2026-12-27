@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Phase 3 – Transit Scope Rotation</title>
+  <title>Phase 4 – First Sightline Alignment</title>
   <link rel="stylesheet" href="styles.css" />
   <script type="importmap">
     {
@@ -18,25 +18,25 @@
   <div id="canvas-container"></div>
 
   <header class="hud-header">
-    <div class="phase-badge">PHASE 3</div>
-    <h1>Transit Scope Rotation</h1>
+    <div class="phase-badge">PHASE 4</div>
+    <h1>First Sightline Alignment</h1>
     <p class="subtitle">
-      Rotate the active transit scope left or right using the <strong>&larr; / &rarr;</strong> arrow keys or the rotation buttons.
+      Align both transit scopes directly toward each other to establish a glowing sightline guide across the cove.
     </p>
   </header>
 
   <aside class="objective-card" id="objective-card">
     <div class="card-header">
       <span class="dot"></span>
-      <h2>Rotation Guide</h2>
+      <h2>Sightline Objective</h2>
     </div>
     <ul class="tutorial-steps">
       <li id="step-select" class="done">1. Select Theodolite A or B</li>
-      <li id="step-aim" class="active">2. Rotate scope Left (&larr;) or Right (&rarr;)</li>
-      <li id="step-align">3. Align both scopes to lock the laser viaduct</li>
+      <li id="step-aim" class="done">2. Rotate scopes toward each other</li>
+      <li id="step-align" class="active">3. Lock the glowing sightline guide</li>
     </ul>
     <div class="alignment-status" id="alignment-status">
-      <span class="status-label">Viaduct Alignment:</span>
+      <span class="status-label">Sightline Status:</span>
       <span class="status-value" id="alignment-value">Unaligned</span>
     </div>
   </aside>
