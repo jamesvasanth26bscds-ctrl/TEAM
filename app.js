@@ -338,8 +338,8 @@ function createTheodolite(x, z, labelColor) {
   };
 }
 
-const theoA = createTheodolite(-14.5, 1.5, '#0ea5e9');
-const theoB = createTheodolite(14.5, 1.5, '#06b6d4');
+const theoA = createTheodolite(-19.5, 2.5, '#0ea5e9');
+const theoB = createTheodolite(19.5, 2.5, '#06b6d4');
 const theoC = createTheodolite(0, -10.5, '#a855f7');
 
 // Phase 13: Separate coastal platform for Theodolite C
@@ -425,6 +425,11 @@ scene.add(eddyGroup);
 const eddyGroup2 = eddyGroup.clone();
 eddyGroup2.position.set(4.5, 0.25, -3.5);
 scene.add(eddyGroup2);
+
+// Phase 24: Third active eddy in the wide coastal chasm
+const eddyGroup3 = eddyGroup.clone();
+eddyGroup3.position.set(-6.0, 0.25, -1.5);
+scene.add(eddyGroup3);
 
 // Initial unaligned angles so user can align them
 const state = {
@@ -557,7 +562,7 @@ function isEddyBlockingRoute() {
   const lenSq = ab.lengthSq();
   if (lenSq === 0) return false;
 
-  return [eddyGroup, eddyGroup2].some((eddy) => {
+  return [eddyGroup, eddyGroup2, eddyGroup3].some((eddy) => {
     const eddyPos = new THREE.Vector2(eddy.position.x, eddy.position.z);
     const tProj = THREE.MathUtils.clamp(
       new THREE.Vector2().subVectors(eddyPos, pos1).dot(ab) / lenSq,
@@ -823,8 +828,8 @@ btnBuildViaduct.addEventListener('click', () => {
     stepAlignEl.classList.remove('active');
     stepAlignEl.classList.add('done');
     btnBuildViaduct.disabled = true;
-    btnBuildViaduct.textContent = 'Level 3 Complete!';
-    alignmentValueEl.textContent = 'Network Online!';
+    btnBuildViaduct.textContent = 'Level 4 Complete!';
+    alignmentValueEl.textContent = 'Level 4 Complete!';
     alignmentValueEl.classList.add('aligned');
   }
 });
@@ -918,6 +923,10 @@ function animate() {
   eddyGroup2.rotation.y = -t * 2.6;
   eddyGroup2.position.x = Math.sin(t * 0.85) * 10.5 + surge * 0.6;
   eddyGroup2.position.z = -3.0 + Math.cos(t * 0.55) * 2.8;
+
+  eddyGroup3.rotation.y = t * 2.2;
+  eddyGroup3.position.x = Math.cos(t * 0.7) * 9.0;
+  eddyGroup3.position.z = -1.0 + Math.sin(t * 0.65) * 4.5;
 
   if (tideValueEl && tideWarningEl) {
     const dir1 = eddyGroup.position.z - prevZ1 >= 0 ? 'S ↓' : 'N ↑';
